@@ -10,7 +10,7 @@ export default function NotFoundScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>This screen doesn't exist.</Text>
         <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Back to documents</Text>
+          <Text style={styles.linkText}>Back to the start</Text>
         </Link>
       </View>
     </>
@@ -23,7 +23,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
-    backgroundColor: colors.background,
+    backgroundColor: colors.bg,
   },
   title: { fontSize: 20, fontWeight: "700", color: colors.ink },
   link: { marginTop: 16, paddingVertical: 12 },

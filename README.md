@@ -49,7 +49,7 @@ Relative dates such as "tomorrow" are not guessed from the API clock. If the req
 
 ## Why these choices
 
-- **Expo (React Native, TypeScript).** One codebase, and `eas build -p android --profile preview` produces an APK. The UI is three tabs because the assignment is about the pipeline, not a large interface.
+- **Expo (React Native, TypeScript).** One codebase, and `eas build -p android --profile preview` produces an APK. The app opens on a welcome screen, then a home screen with upload, chat, documents, and tasks.
 - **FastAPI.** Async routes fit the MCP session and the LangGraph `ainvoke` call.
 - **LangGraph `StateGraph`.** The branch is visible in `build_graph` instead of hidden inside a single prompt.
 - **OpenRouter.** Any OpenAI-compatible model can be swapped with `OPENROUTER_MODEL`. No provider SDK beyond the OpenAI client.
@@ -68,7 +68,7 @@ backend/app/agent/mcp_client.py  stdio or streamable HTTP client
 backend/app/rag/                 loader, chunker, embeddings, Chroma, retriever
 mcp_server/server.py             FastMCP tools
 mcp_server/tasks_db.py           SQLite
-mobile/                          Expo app, three tabs
+mobile/                          Expo app: welcome, home, chat, documents, tasks, upload
 samples/hr_policy.txt            handbook used in the demo
 ```
 
@@ -175,9 +175,9 @@ The free tier disk is ephemeral. Uploaded chunks and tasks disappear when the in
 
 Start the API, then the app. With no API key the heuristic mode still runs all three scenarios, because the answers are taken from retrieved chunks and the tools are the real MCP server.
 
-1. **Document question.** On Documents, upload `samples/hr_policy.txt`. In Chat, ask `What is our company's annual leave policy?` The badge says **Documents**. The answer cites `[hr_policy.txt, page 1]` and includes 22 working days. Tap a source card to read the excerpt.
-2. **Task.** Ask `Create a task to review the annual leave policy tomorrow.` The badge says **Tool**. The trace shows `get_current_datetime` first, then `create_task` with tomorrow's date. The Tasks tab lists it.
-3. **Clock.** Ask `What is the current date and time?` The badge says **Tool** and the card shows `get_current_datetime` in Asia/Kolkata.
+1. **Document question.** From Home, open Upload Document and process `samples/hr_policy.txt`. In Chat, ask `What is our company's annual leave policy?` The answer includes 22 working days, and the source card cites `hr_policy.txt` page 1. Tap the card to read the excerpt.
+2. **Task.** Ask `Create a task to review the annual leave policy tomorrow.` The reply is a task card. The assistant calls `get_current_datetime` first, then `create_task` with tomorrow's date. My Tasks lists it.
+3. **Clock.** Ask `What is the current date and time?` The card shows the date and time from `get_current_datetime` in Asia/Kolkata.
 
 The same three calls with curl:
 

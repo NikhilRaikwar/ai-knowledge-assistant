@@ -1,11 +1,16 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { formatDueDate } from "@/src/format";
-import { colors, routeMeta } from "@/src/theme";
+import { Robot } from "@/components/Robot";
+import { clockParts, displayAnswer, formatDueDate } from "@/src/format";
+import { colors } from "@/src/theme";
 import type { ChatMessage as ChatMessageData, ToolCall } from "@/src/types";
 
 export function ChatMessage({ message }: { message: ChatMessageData }) {
+  const [liked, setLiked] = useState<"up" | "down" | null>(null);
+  const [openSource, setOpenSource] = useState(false);
+
   if (message.role === "user") {
     return (
       <View style={styles.userRow}>
@@ -16,132 +21,136 @@ export function ChatMessage({ message }: { message: ChatMessageData }) {
     );
   }
 
-  const route = message.route ? routeMeta[message.route] : null;
+  const task = message.toolCalls?.find((call) => call.name === "create_task");
+  const clock = message.toolCalls?.find((call) => call.name === "get_current_datetime");
+  const source = message.sources?.[0];
+
   return (
     <View style={styles.assistantRow}>
-      <View style={styles.assistantCard}>
-        <Text style={styles.answer}>{message.text}</Text>
-        {route ? (
-          <View style={styles.routeRow}>
-            <View style={[styles.badge, { backgroundColor: route.soft }]}>
-              <Text style={[styles.badgeText, { color: route.color }]}>{route.label}</Text>
+      <Robot size={34} />
+      <View style={styles.assistantBody}>
+        {task ? <TaskCard call={task} /> : null}
+        {!task && clock ? <ClockCard call={clock} /> : null}
+        {!task && !clock ? <Text style={styles.answer}>{displayAnswer(message.text)}</Text> : null}
+        {source ? (
+          <Pressable style={styles.source} onPress={() => setOpenSource((value) => !value)}>
+            <Text style={styles.sourceLabel}>Source</Text>
+            <View style={styles.sourceRow}>
+              <Ionicons name="document-text" size={16} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sourceFile}>{source.filename}</Text>
+                <Text style={styles.sourcePage}>Page {source.page}</Text>
+              </View>
             </View>
-            {message.reason ? (
-              <Text style={styles.reason} numberOfLines={2}>
-                {message.reason}
-              </Text>
-            ) : null}
+            {openSource ? <Text style={styles.snippet}>{source.snippet}</Text> : null}
+          </Pressable>
+        ) : null}
+        {!task && !clock ? (
+          <View style={styles.reactions}>
+            <Pressable onPress={() => setLiked((value) => (value === "up" ? null : "up"))} hitSlop={8}>
+              <Ionicons name={liked === "up" ? "thumbs-up" : "thumbs-up-outline"} size={18} color={liked === "up" ? colors.primary : colors.muted} />
+            </Pressable>
+            <Pressable onPress={() => setLiked((value) => (value === "down" ? null : "down"))} hitSlop={8}>
+              <Ionicons name={liked === "down" ? "thumbs-down" : "thumbs-down-outline"} size={18} color={liked === "down" ? colors.primary : colors.muted} />
+            </Pressable>
           </View>
         ) : null}
-        {message.sources?.map((source, index) => (
-          <SourceCard key={`${source.filename}-${source.page}-${index}`} source={source} />
-        ))}
-        {message.toolCalls?.map((call, index) => (
-          <ToolCard key={`${call.name}-${index}`} call={call} />
-        ))}
       </View>
     </View>
   );
 }
 
-function SourceCard({ source }: { source: { filename: string; page: number; snippet: string } }) {
-  const [open, setOpen] = useState(false);
+function TaskCard({ call }: { call: ToolCall }) {
+  const result = (call.result ?? {}) as Record<string, unknown>;
+  const title = String(result.title ?? call.args.title ?? "Task");
+  const due = formatDueDate(typeof result.due_date === "string" ? result.due_date : null);
   return (
-    <Pressable
-      onPress={() => setOpen((value) => !value)}
-      style={styles.sourceCard}
-      accessibilityRole="button"
-    >
-      <Text style={styles.sourceTitle}>
-        {source.filename} · page {source.page}
-      </Text>
-      <Text style={styles.sourceHint}>{open ? "Hide excerpt" : "Show excerpt"}</Text>
-      {open ? <Text style={styles.snippet}>{source.snippet}</Text> : null}
-    </Pressable>
-  );
-}
-
-function ToolCard({ call }: { call: ToolCall }) {
-  return (
-    <View style={styles.toolCard}>
-      <Text style={styles.toolName}>{call.name}</Text>
-      <Text style={styles.toolArgs}>{formatArgs(call.args)}</Text>
-      <Text style={styles.toolResult}>{summarizeResult(call)}</Text>
+    <View style={styles.taskCard}>
+      <View style={styles.taskTitleRow}>
+        <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+        <Text style={styles.taskHeading}>Task Created Successfully!</Text>
+      </View>
+      <Row icon="document-text-outline" label="Title" value={title} />
+      <Row icon="calendar-outline" label="Due Date" value={due} />
+      <Row icon="ellipse-outline" label="Status" value="To Do" />
     </View>
   );
 }
 
-function formatArgs(args: Record<string, unknown>): string {
-  const parts = Object.entries(args)
-    .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([key, value]) => `${key}: ${String(value)}`);
-  return parts.length ? parts.join("  ·  ") : "No arguments";
+function ClockCard({ call }: { call: ToolCall }) {
+  const result = (call.result ?? {}) as Record<string, unknown>;
+  const parts = clockParts(result);
+  return (
+    <View style={styles.clockCard}>
+      <View style={styles.taskTitleRow}>
+        <Ionicons name="time-outline" size={18} color={colors.primary} />
+        <Text style={styles.clockHeading}>Current Date and Time</Text>
+      </View>
+      <Row icon="calendar-outline" label="Date" value={parts.date} />
+      <Row icon="time-outline" label="Time" value={parts.time} />
+    </View>
+  );
 }
 
-function summarizeResult(call: ToolCall): string {
-  const result = call.result;
-  if (!result || typeof result !== "object") return String(result ?? "");
-  const record = result as Record<string, unknown>;
-  if (typeof record.error === "string") return record.error;
-  if (call.name === "get_current_datetime" && typeof record.human === "string") {
-    return `${record.human} (${String(record.iso ?? "")})`;
-  }
-  if (call.name === "create_task" && typeof record.title === "string") {
-    const due = typeof record.due_date === "string" ? `, due ${formatDueDate(record.due_date)}` : "";
-    return `Task #${String(record.id)}: ${record.title}${due}`;
-  }
-  if (call.name === "list_tasks" && typeof record.count === "number") {
-    return `${record.count} task${record.count === 1 ? "" : "s"}`;
-  }
-  return JSON.stringify(result);
+function Row({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) {
+  return (
+    <View style={styles.metaRow}>
+      <Ionicons name={icon} size={16} color={colors.muted} />
+      <Text style={styles.metaLabel}>{label}:</Text>
+      <Text style={styles.metaValue}>{value}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  userRow: { alignItems: "flex-end", marginBottom: 12 },
+  userRow: { alignItems: "flex-end", marginBottom: 14, paddingLeft: 48 },
   userBubble: {
-    maxWidth: "86%",
+    maxWidth: "100%",
     backgroundColor: colors.userBubble,
-    borderRadius: 16,
-    borderBottomRightRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  userText: { color: "#FFFFFF", fontSize: 16, lineHeight: 22 },
-  assistantRow: { alignItems: "flex-start", marginBottom: 12 },
-  assistantCard: {
-    maxWidth: "94%",
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 18,
+    borderBottomRightRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    gap: 8,
   },
-  answer: { color: colors.ink, fontSize: 16, lineHeight: 22 },
-  routeRow: { gap: 4 },
-  badge: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.2 },
-  reason: { color: colors.muted, fontSize: 12, lineHeight: 16 },
-  sourceCard: {
-    backgroundColor: colors.primarySoft,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 2,
+  userText: { color: "#FFFFFF", fontSize: 15, lineHeight: 21 },
+  assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 16 },
+  assistantBody: { flex: 1, gap: 8 },
+  answer: { color: colors.ink, fontSize: 15, lineHeight: 22 },
+  source: {
+    alignSelf: "flex-start",
+    backgroundColor: "#F3EEFF",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4,
+    maxWidth: "100%",
   },
-  sourceTitle: { color: colors.primary, fontSize: 13, fontWeight: "700" },
-  sourceHint: { color: colors.muted, fontSize: 12 },
+  sourceLabel: { color: colors.muted, fontSize: 12 },
+  sourceRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  sourceFile: { color: colors.primary, fontWeight: "700", fontSize: 14 },
+  sourcePage: { color: colors.muted, fontSize: 12 },
   snippet: { color: colors.ink, fontSize: 13, lineHeight: 18, marginTop: 4 },
-  toolCard: {
-    backgroundColor: colors.toolSoft,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 2,
+  reactions: { flexDirection: "row", gap: 14, marginTop: 2 },
+  taskCard: {
+    backgroundColor: colors.successBg,
+    borderRadius: 16,
+    padding: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#D7F3E4",
   },
-  toolName: { color: colors.tool, fontSize: 13, fontWeight: "700" },
-  toolArgs: { color: colors.muted, fontSize: 12 },
-  toolResult: { color: colors.ink, fontSize: 14, lineHeight: 19 },
+  clockCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  taskTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  taskHeading: { color: colors.success, fontWeight: "700", fontSize: 15 },
+  clockHeading: { color: colors.ink, fontWeight: "700", fontSize: 15 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaLabel: { color: colors.muted, fontSize: 13 },
+  metaValue: { color: colors.ink, fontSize: 14, fontWeight: "600", flex: 1 },
 });

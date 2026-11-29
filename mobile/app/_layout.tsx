@@ -1,14 +1,13 @@
 import { useFonts } from "expo-font";
-import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import "react-native-reanimated";
 
-export { ErrorBoundary } from "expo-router";
+import { colors } from "@/src/theme";
 
-export const unstable_settings = {
-  anchor: "(tabs)",
-};
+export { ErrorBoundary } from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,20 +21,28 @@ export default function RootLayout() {
   }, [error]);
 
   useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
+    if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
-  if (!loaded) {
-    return null;
-  }
+  if (!loaded) return null;
 
   return (
-    <ThemeProvider value={DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
+    <View style={styles.frame}>
+      <View style={styles.phone}>
+        <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="home" />
+          <Stack.Screen name="chat" />
+          <Stack.Screen name="documents" />
+          <Stack.Screen name="tasks" />
+          <Stack.Screen name="upload" />
+        </Stack>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  frame: { flex: 1, backgroundColor: "#E7E3F2", alignItems: "center" },
+  phone: { flex: 1, width: "100%", maxWidth: 430, backgroundColor: colors.bg, overflow: "hidden" },
+});
