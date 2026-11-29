@@ -1,0 +1,30 @@
+Northwind Collective Employee Handbook
+
+Welcome to Northwind Collective. This handbook explains how the company handles time away from work, remote work, conduct, and leaving the business. It applies to full-time employees in India unless an offer letter says otherwise.
+
+Working hours
+The standard week is Monday to Friday, 40 hours. Core hours are 10:00 to 16:00 in Asia/Kolkata. People may start between 08:00 and 10:30. Lunch is unpaid and lasts 45 minutes. Saturday work happens only for an incident declared by engineering leadership, and those hours are given back as time off in lieu within 30 days.
+
+Annual leave policy
+Full-time employees of Northwind Collective receive 22 working days of annual leave in each calendar year. Leave accrues monthly from the start date. Up to 5 unused days may be carried into the next year and must be taken by 31 March. Requests go in the HR portal at least 7 calendar days in advance and need written approval from the line manager. Employees in their 90-day probation accrue leave but cannot take it until they are confirmed. When someone leaves, unused annual leave is paid with the final salary at the base daily rate. The last two weeks of March are a financial-close blackout: annual leave then needs a director's approval.
+
+Sick leave
+Employees receive 10 days of paid sick leave each calendar year. A medical certificate is required from the third consecutive day. Sick leave does not carry forward and is not paid out on exit. Tell the manager before 10:00 on the first day, using the HR portal or a phone call if the portal is unavailable.
+
+Parental leave
+Primary caregivers receive 26 weeks of paid parental leave. Secondary caregivers receive 4 weeks. Leave can start up to 2 weeks before the expected date. The role is held open, and the person returns to the same team unless they agree a different plan with their manager.
+
+Public holidays
+The India office observes 12 public holidays published each January. A holiday that falls on a weekend is not moved. People who must work on a public holiday receive a replacement day off within 60 days.
+
+Work from home
+Employees may work from home up to 3 days each week. Wednesday is an office day for every team. Remote days are agreed in the team calendar by Monday morning. Client-site work counts as an office day. The company provides a laptop; home internet is the employee's responsibility.
+
+Code of conduct
+Treat colleagues with respect. Harassment, discrimination, and retaliation are grounds for dismissal. Do not share customer data outside approved systems. Report concerns to the manager or to the confidential mailbox integrity@northwind.example. Good-faith reports are protected from retaliation.
+
+Expenses
+Travel booked through the company tool is prepaid. Other expenses need a receipt and manager approval within 14 days. Meals on overnight trips are capped at 1,500 rupees per day. Personal subscriptions are not reimbursed.
+
+Leaving the company
+Resign in writing. The notice period is 30 days for individual contributors and 60 days for managers. The laptop, badge, and access tokens are returned on the last day. Final pay, including unused accrued leave, is processed in the next payroll cycle.

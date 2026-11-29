@@ -1,0 +1,25 @@
+# Single web service. The API spawns the MCP server over stdio, so the free
+# tier does not need a second service or a public tools port.
+services:
+  - type: web
+    name: ai-knowledge-assistant-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: google/gemini-2.0-flash-001
+      - key: LLM_MODE
+        value: auto
+      - key: MCP_TRANSPORT
+        value: stdio
+      - key: EMBEDDINGS_PROVIDER
+        value: fastembed
+      - key: EMBEDDING_MODEL
+        value: BAAI/bge-small-en-v1.5
+      - key: RELEVANCE_THRESHOLD
+        value: "0.62"

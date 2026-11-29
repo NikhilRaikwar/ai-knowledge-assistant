@@ -1,0 +1,45 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Local data: vector index and task database must never be committed
+data/
+**/chroma/
+*.sqlite
+*.sqlite3
+*.db
+fastembed_cache/
+
+# Node / Expo
+node_modules/
+.expo/
+web-build/
+.expo-shared/
+*.apk
+*.aab
+mobile/android/
+mobile/ios/
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/

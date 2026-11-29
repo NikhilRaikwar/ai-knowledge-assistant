@@ -1,0 +1,42 @@
+# Two processes so the MCP server is a real separate service.
+# The API talks to it over streamable HTTP and still discovers tools with list_tools.
+# A single-container deploy (Render) uses stdio instead; see the README.
+
+services:
+  mcp:
+    build: .
+    command: ["python", "-m", "mcp_server.server"]
+    environment:
+      PYTHONPATH: /app
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8001"
+      TASKS_DB_PATH: /data/tasks.db
+      MCP_LOG_LEVEL: WARNING
+    volumes:
+      - mcp-data:/data
+    ports:
+      - "8001:8001"
+
+  backend:
+    build: .
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HTTP_URL: http://mcp:8001/mcp
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.0-flash-001}
+      LLM_MODE: ${LLM_MODE:-auto}
+      EMBEDDINGS_PROVIDER: fastembed
+      EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
+      CHROMA_PATH: /data/chroma
+      RELEVANCE_THRESHOLD: "0.62"
+    volumes:
+      - backend-data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mcp
+
+volumes:
+  mcp-data:
+  backend-data:
