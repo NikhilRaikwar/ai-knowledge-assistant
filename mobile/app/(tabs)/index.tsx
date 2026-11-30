@@ -2,7 +2,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Keyboard, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 
 import { AssistantHome, openUpload, prompts } from "@/components/AssistantHome";
@@ -60,6 +61,7 @@ export default function AssistantScreen() {
   async function ask(value: string) {
     const message = value.trim();
     if (!message || sendingRef.current) return;
+    Keyboard.dismiss();
     const id = String(++serial.current);
     sendingRef.current = true;
     setStarted(true);
@@ -92,14 +94,20 @@ export default function AssistantScreen() {
   }
 
   return <Screen>
-    <AppBar compact={started} leading={started ? <Button label="Back to Assistant home" icon="chevron-back-outline" iconOnly secondary onPress={() => setStarted(false)} style={styles.round} /> : undefined}
+    <AppBar compact={started} leading={started ? <Button label="Back to Assistant home" icon="chevron-back-outline" iconOnly secondary onPress={() => { Keyboard.dismiss(); setStarted(false); }} style={styles.round} /> : undefined}
       trailing={<Button label={started ? "New conversation" : "Start a conversation"} icon="add-outline" iconOnly secondary disabled={sending} onPress={newConversation} style={styles.round} />} />
     {!started ? <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <AssistantHome onCompose={startCompose} onClock={() => void ask(prompts.clock)} />
-    </ScrollView> : <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    </ScrollView> : <KeyboardAvoidingView style={styles.flex} behavior="padding" automaticOffset enabled={Platform.OS !== "web"}>
       <FlatList ref={list} data={messages} keyExtractor={(message) => message.id} style={styles.flex} contentContainerStyle={styles.thread}
-        onContentSizeChange={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-        ListEmptyComponent={<Rail style={styles.empty}><Copy variant="heading" heading>Ask Folio</Copy><Copy muted>Ask about a document, create a task, or check the time.</Copy></Rail>}
+        onLayout={scroll} onContentSizeChange={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        ListEmptyComponent={<Rail style={styles.empty}>
+          <Copy variant="heading" heading>Ask Folio</Copy>
+          <Copy muted>Ask about a document, create a task, or check the time.</Copy>
+          <Button secondary label="Ask about annual leave" icon="document-text-outline" onPress={() => startCompose(prompts.policy)} />
+          <Button secondary label="Create a task" icon="calendar-outline" onPress={() => startCompose(prompts.task)} />
+          <Button secondary label="Check the current time" icon="time-outline" onPress={() => startCompose(prompts.clock)} />
+        </Rail>}
         renderItem={({ item }) => <Rail style={styles.message}><Entrance><ChatMessage message={item} /></Entrance></Rail>}
         ListFooterComponent={sending ? <Rail><View accessibilityLiveRegion="polite" style={styles.pending}><ActivityIndicator color={colors.green} /><Copy variant="small" muted>Folio is working on your request…</Copy></View></Rail> : undefined}
       />
@@ -110,7 +118,7 @@ export default function AssistantScreen() {
           <Button secondary label="Ask another question" icon="chatbubble-outline" onPress={() => startCompose()} style={styles.contextButton} />
         </View> : null}
         <View style={styles.composer}>
-          <Touch accessibilityRole="button" accessibilityLabel="Upload a document" onPress={openUpload} style={styles.add}><Ionicons name="add-outline" size={24} color={colors.primaryInk} /></Touch>
+          <Touch accessibilityRole="button" accessibilityLabel="Upload a document" onPress={() => { Keyboard.dismiss(); openUpload(); }} style={styles.add}><Ionicons name="add-outline" size={24} color={colors.primaryInk} /></Touch>
           <Input ref={input} accessibilityLabel="Message" placeholder="Ask anything…" value={draft} onChangeText={setDraft} editable={!sending} multiline maxLength={4000} style={styles.input} />
           <Button label="Send message" icon="arrow-up-outline" iconOnly disabled={!draft.trim() || sending} onPress={() => void ask(draft)} style={styles.round} />
         </View>

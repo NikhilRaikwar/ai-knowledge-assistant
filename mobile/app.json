@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.interview.aiknowledge",
+      "versionCode": 3,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#173B29",

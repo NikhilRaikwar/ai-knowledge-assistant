@@ -9,6 +9,7 @@ import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import "react-native-reanimated";
 
 import { colors } from "@/src/theme";
@@ -24,10 +25,12 @@ export default function RootLayout() {
   }, [loaded, error]);
   if (!loaded && !error) return null;
 
-  return <ThemeProvider value={theme}>
-    <StatusBar style="dark" />
-    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-    </Stack>
-  </ThemeProvider>;
+  return <KeyboardProvider>
+    <ThemeProvider value={theme}>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
+    </ThemeProvider>
+  </KeyboardProvider>;
 }

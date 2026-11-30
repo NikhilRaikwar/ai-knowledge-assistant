@@ -138,7 +138,7 @@ export function Sheet({ visible, title, subtitle, icon, onClose, children }: { v
     <View style={styles.modalRoot}>
       <Animated.View entering={reveal} style={styles.scrim}><Pressable aria-hidden tabIndex={-1} onPress={onClose} style={StyleSheet.absoluteFill} /></Animated.View>
       <Animated.View entering={SlideInDown.springify().damping(28).stiffness(260).reduceMotion(ReduceMotion.System)} style={styles.sheetOuter}>
-      <NativeAnimated.View accessibilityViewIsModal aria-modal accessibilityRole="dialog" accessibilityLabel={title} style={[styles.sheet, { paddingBottom: Math.max(space.md, insets.bottom), transform: [{ translateY: reduced ? 0 : drag }] }]}>
+      <NativeAnimated.View accessibilityViewIsModal aria-modal role="dialog" accessibilityLabel={title} style={[styles.sheet, { paddingBottom: Math.max(space.md, insets.bottom), transform: [{ translateY: reduced ? 0 : drag }] }]}>
         <View aria-hidden style={styles.handleArea} {...pan.panHandlers}><View style={styles.handle} /></View>
         <View style={styles.sheetHeader}>
           {icon ? <Glyph icon={icon} size={48} /> : null}
