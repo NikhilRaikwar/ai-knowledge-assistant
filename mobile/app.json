@@ -43,7 +43,11 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {}
-    }
+      "router": {},
+      "eas": {
+        "projectId": "d50cd367-ce2e-4988-9523-4faf1233b25f"
+      }
+    },
+    "owner": "nikhilraikwar"
   }
 }
