@@ -14,6 +14,17 @@ from typing import Protocol
 
 from app.constants import NOT_FOUND_MESSAGE
 
+DEFAULT_OPENROUTER_MODEL = "liquid/lfm-3-1.7b:free"
+
+
+class CompletionError(RuntimeError):
+    """Fixed, user-facing provider error. Never includes upstream request data."""
+
+    def __init__(self, message: str, status: int = 502) -> None:
+        super().__init__(message)
+        self.status = status
+
+
 _JSON_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 _TOKEN = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
@@ -51,17 +62,23 @@ class OpenRouterLLM:
         self.client = OpenAI(
             api_key=api_key,
             base_url=base_url,
-            timeout=60,
+            timeout=35,
+            max_retries=0,
             default_headers={
                 "HTTP-Referer": "https://github.com/ai-knowledge-assistant",
                 "X-Title": "AI Knowledge Assistant",
             },
-        )
+        ) if api_key else None
 
     def complete(self, *, purpose: str, system: str, user: str) -> str:
+        from openai import APIConnectionError, APIStatusError, APITimeoutError
+
+        if self.client is None:
+            raise CompletionError("OpenRouter isn’t configured. Add the server API key and restart the backend.", 503)
         kwargs: dict = {
             "model": self.model,
             "temperature": 0,
+            "max_tokens": 1800,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -71,13 +88,27 @@ class OpenRouterLLM:
             kwargs["response_format"] = {"type": "json_object"}
         try:
             response = self.client.chat.completions.create(**kwargs)
-        except Exception:
-            if "response_format" not in kwargs:
-                raise
-            kwargs.pop("response_format")
-            response = self.client.chat.completions.create(**kwargs)
-        content = response.choices[0].message.content
-        return content or ""
+        except APITimeoutError:
+            raise CompletionError("OpenRouter took too long to respond. Try again shortly.", 504) from None
+        except APIConnectionError:
+            raise CompletionError("The backend couldn’t connect to OpenRouter.") from None
+        except APIStatusError as exc:
+            status = exc.status_code
+            if status in {401, 403}:
+                raise CompletionError("OpenRouter rejected the credentials or access to this model. Check the server configuration.") from None
+            if status == 402:
+                raise CompletionError("OpenRouter requires credits for this request. Check that the configured model is free.") from None
+            if status in {404, 410, 503}:
+                raise CompletionError("The configured OpenRouter model is unavailable. Try again or change the server model.", 503) from None
+            if status == 429:
+                raise CompletionError("OpenRouter rate limit reached. Wait before trying again.", 429) from None
+            if status == 400:
+                raise CompletionError("OpenRouter rejected the request. Check that the model supports the requested response format.") from None
+            raise CompletionError("OpenRouter couldn’t complete the request.") from None
+        content = response.choices[0].message.content if response.choices else None
+        if not isinstance(content, str) or not content.strip():
+            raise CompletionError("OpenRouter returned an empty or unreadable response.")
+        return content
 
 
 class HeuristicLLM:
@@ -141,7 +172,7 @@ def _tool_action(system: str, user: str) -> dict:
         if "create_task" in done:
             return {"action": "final", "answer": _confirm_task(user)}
 
-    if re.search(r"\b(list|show)\b.{0,20}\btasks?\b", request) or "my tasks" in request:
+    if re.search(r"\b(list|show|get)\b.{0,20}\btasks?\b", request) or "my tasks" in request:
         if "list_tasks" in names and "list_tasks" not in done:
             return {"action": "call_tool", "tool": "list_tasks", "arguments": {}}
         return {"action": "final", "answer": _confirm_list(user)}
@@ -165,10 +196,13 @@ def _task_arguments(user: str) -> dict[str, str]:
     title = re.sub(r"(?i)^please\s+", "", request).strip()
     title = re.sub(r"(?i)^(create|add|make)\s+(a\s+)?(new\s+)?task\s+(to\s+|for\s+)?", "", title).strip()
     title = re.sub(r"(?i)\s+\b(tomorrow|today|yesterday|tonight|next week|next month)\b\.?$", "", title).strip()
+    explicit = re.search(r"(?i)\s+(?:(?:due\s+)?(?:on|by)\s+|due\s+)(\d{4}-\d{2}-\d{2})\.?$", title)
+    if explicit:
+        title = title[:explicit.start()]
     title = title.rstrip(".").strip() or "New task"
     title = title[0].upper() + title[1:]
     arguments: dict[str, str] = {"title": title}
-    due = _due_date(user, request.lower())
+    due = explicit.group(1) if explicit else _due_date(user, request.lower())
     if due:
         arguments["due_date"] = due
     return arguments
@@ -282,8 +316,6 @@ def build_llm(settings: object) -> LLM:
         return HeuristicLLM()
     if mode == "openrouter":
         key = settings.openrouter_api_key.strip()  # type: ignore[attr-defined]
-        if not key:
-            raise RuntimeError("OPENROUTER_API_KEY is required when LLM_MODE=openrouter")
         return OpenRouterLLM(
             api_key=key,
             model=settings.openrouter_model,  # type: ignore[attr-defined]

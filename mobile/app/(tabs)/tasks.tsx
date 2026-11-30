@@ -1,95 +1,79 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { FileArt } from "@/components/Artwork";
+import { Entrance } from "@/components/Motion";
+import { AppBar, Badge, Button, Card, Copy, EmptyState, Glyph, Notice, Rail, Screen, Skeletons } from "@/components/ui";
 import { listTasks } from "@/src/api";
 import { formatDueDate, formatTimestamp } from "@/src/format";
-import { colors } from "@/src/theme";
+import { colors, radius, space } from "@/src/theme";
 import type { TaskInfo } from "@/src/types";
+import { useResource } from "@/src/useResource";
+
+const openComposer = () => router.navigate({ pathname: "/", params: { compose: "task" } });
 
 export default function TasksScreen() {
-  const [tasks, setTasks] = useState<TaskInfo[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setTasks(await listTasks());
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load tasks");
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
+  const resource = useResource(listTasks);
+  const tasks = resource.data ?? [];
+  const groups = new Map<string, TaskInfo[]>();
+  for (const task of tasks) {
+    const bucket = task.due_date ?? "";
+    if (!groups.has(bucket)) groups.set(bucket, []);
+    groups.get(bucket)?.push(task);
   }
-
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
-    >
-      <Text style={styles.lead}>Tasks created through the chat are stored by the MCP server.</Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {tasks.length === 0 && !error ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No tasks yet</Text>
-          <Text style={styles.emptyBody}>In Chat, ask: Create a task to review the annual leave policy tomorrow.</Text>
+  const byDate = [...groups].sort(([a], [b]) => !a ? 1 : !b ? -1 : a.localeCompare(b));
+  const refresh = () => { void resource.load(true); };
+  return <Screen>
+    <AppBar />
+    <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={resource.refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+      <Rail style={styles.content}>
+        <View style={styles.row}>
+          <View style={styles.flex}><Copy variant="title" heading>Tasks</Copy><Copy muted>Keep track of what the Assistant saved.</Copy></View>
+          {resource.data !== null ? <Badge tone="primary" icon="calendar-outline">{tasks.length + (tasks.length === 1 ? " task" : " tasks")}</Badge> : null}
         </View>
-      ) : null}
-      {tasks.map((task) => (
-        <View key={task.id} style={styles.card}>
-          <View style={styles.titleRow}>
-            <Ionicons name="checkbox-outline" size={20} color={colors.primary} />
-            <Text style={styles.title}>{task.title}</Text>
+        <Entrance delay={48}><Card elevated style={styles.create}>
+          <View style={styles.row}>
+            <FileArt kind="tasks" size={85} />
+            <View style={styles.flex}><Copy variant="heading" heading>Capture a to-do</Copy><Copy variant="small" muted>Describe the task and include a due date if you have one.</Copy></View>
           </View>
-          {task.description ? <Text style={styles.description}>{task.description}</Text> : null}
-          <Text style={styles.meta}>Due {formatDueDate(task.due_date)}</Text>
-          <Text style={styles.meta}>
-            #{task.id} · created {formatTimestamp(task.created_at)}
-          </Text>
+          <Button label="Create with AI" icon="arrow-forward-outline" onPress={openComposer} />
+        </Card></Entrance>
+
+        <View style={styles.row}>
+          <Copy variant="heading" heading style={styles.flex}>Saved tasks</Copy>
+          <Button label="Refresh tasks" icon="refresh-outline" iconOnly secondary onPress={refresh} />
         </View>
-      ))}
+        {resource.loading ? <Skeletons label="Loading tasks" /> : null}
+        {resource.error ? <Notice title="Couldn’t load tasks" message={resource.error} action={{ label: "Try again", run: refresh }} /> : null}
+        {!resource.loading && !resource.error && tasks.length === 0 ? <EmptyState icon="calendar-clear-outline" illustration={<FileArt kind="tasks" />} title="No tasks yet" message="Tasks you create in Assistant will appear here." /> : null}
+        {byDate.map(([date, items]) => <View key={date} style={styles.group}>
+          <Copy muted variant="caption">{date ? formatDueDate(date) : "No due date"}</Copy>
+          {items.map((task, index) => <Entrance key={task.id} delay={Math.min(index, 4) * 45}><TaskRow task={task} /></Entrance>)}
+        </View>)}
+      </Rail>
     </ScrollView>
-  );
+  </Screen>;
+}
+
+function TaskRow({ task }: { task: TaskInfo }) {
+  return <Card style={styles.task}>
+    <Glyph icon="calendar-outline" />
+    <View style={styles.taskBody}>
+      <Copy variant="label">{task.title}</Copy>
+      {task.description ? <Copy variant="small" muted>{task.description}</Copy> : null}
+      <View style={styles.meta}><Badge tone={task.due_date ? "primary" : "neutral"} icon="time-outline">{task.due_date ? "Due " + formatDueDate(task.due_date) : "No due date"}</Badge></View>
+      <Copy variant="small" muted>{"Created " + formatTimestamp(task.created_at)}</Copy>
+    </View>
+  </Card>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, gap: 12, paddingBottom: 32 },
-  lead: { color: colors.ink, fontSize: 16, lineHeight: 22 },
-  error: { color: colors.danger, fontSize: 14 },
-  empty: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 16,
-    gap: 4,
-  },
-  emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: "700" },
-  emptyBody: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-    gap: 4,
-  },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { color: colors.ink, fontSize: 16, fontWeight: "700", flex: 1 },
-  description: { color: colors.ink, fontSize: 14, lineHeight: 20 },
-  meta: { color: colors.muted, fontSize: 13 },
+  content: { paddingTop: space.xl, paddingBottom: space.xxl, gap: space.md },
+  flex: { flex: 1, minWidth: 0 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm, marginBottom: space.xs },
+  create: { backgroundColor: colors.primarySoft, borderColor: colors.border, borderRadius: radius.xl, gap: space.md, marginBottom: space.sm },
+  group: { gap: space.sm },
+  task: { flexDirection: "row", gap: space.md, alignItems: "flex-start" },
+  taskBody: { flex: 1, minWidth: 0, gap: space.xs },
+  meta: { flexDirection: "row", flexWrap: "wrap", marginVertical: space.xs },
 });

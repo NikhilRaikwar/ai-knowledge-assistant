@@ -9,11 +9,10 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://your-service.onrender.com"
-      }
+      "environment": "preview"
     },
     "production": {
+      "environment": "production",
       "android": {
         "buildType": "app-bundle"
       }

@@ -47,6 +47,7 @@ class MCPClient:
             return
 
         env = os.environ.copy()
+        env.pop("OPENROUTER_API_KEY", None)
         env["PYTHONPATH"] = str(self.repo_root) + os.pathsep + env.get("PYTHONPATH", "")
         env["TASKS_DB_PATH"] = self.settings.tasks_db_path
         env["MCP_TRANSPORT"] = "stdio"

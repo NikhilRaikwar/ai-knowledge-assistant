@@ -8,6 +8,7 @@ through the MCP client, which discovers the tool list at runtime.
 from __future__ import annotations
 
 import asyncio
+import calendar
 import json
 import logging
 import re
@@ -19,7 +20,7 @@ from langgraph.graph import END, StateGraph
 from app.agent.mcp_client import MCPClient, ToolSpec
 from app.agent.prompts import DIRECT_SYSTEM, RAG_SYSTEM, ROUTER_SYSTEM, tool_system
 from app.constants import NOT_FOUND_MESSAGE
-from app.llm import LLM, parse_json_object
+from app.llm import CompletionError, LLM, OpenRouterLLM, parse_json_object
 from app.rag.models import RetrievedChunk
 from app.rag.retriever import Retriever
 
@@ -28,6 +29,10 @@ logger = logging.getLogger(__name__)
 MAX_TOOL_STEPS = 4
 _RELATIVE_DATE = re.compile(r"\b(today|tomorrow|yesterday|tonight|next week|next month)\b", re.IGNORECASE)
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_RELATIVE_TASK_REQUEST = re.compile(
+    rf"(?:please\s+)?(?:create|add|make)\s+(?:a\s+)?(?:new\s+)?task\s+to\s+(?P<title>.+?)\s+{_RELATIVE_DATE.pattern}[.?!]?",
+    re.IGNORECASE,
+)
 
 
 class AgentState(TypedDict, total=False):
@@ -40,34 +45,43 @@ class AgentState(TypedDict, total=False):
 
 
 def build_graph(llm: LLM, retriever: Retriever, mcp: MCPClient):
+    strict = isinstance(llm, OpenRouterLLM)
+
+    async def complete(purpose: str, system: str, user: str) -> str:
+        return await asyncio.to_thread(llm.complete, purpose=purpose, system=system, user=user)
+
     async def router(state: AgentState) -> dict[str, Any]:
-        raw = llm.complete(purpose="route", system=ROUTER_SYSTEM, user=state["query"])
+        raw = await complete("route", ROUTER_SYSTEM, state["query"])
         try:
             data = parse_json_object(raw)
             route = str(data.get("route", "")).lower().strip()
             reason = str(data.get("reason") or "").strip()
         except ValueError:
+            if strict:
+                raise CompletionError("OpenRouter returned invalid routing data. Try rephrasing your request.") from None
             route = "rag"
             reason = "The router reply was not valid JSON, so I searched your documents."
         if route not in {"rag", "tool", "direct"}:
+            if strict:
+                raise CompletionError("OpenRouter selected an unrecognized route. Try rephrasing your request.")
             reason = reason or f"Unrecognized route, so I searched your documents."
             route = "rag"
         if not reason:
             reason = "Routed by the assistant."
-        logger.info("route=%s reason=%s", route, reason)
+        logger.info("route=%s", route)
         return {"route": route, "reason": reason}
 
     async def rag_node(state: AgentState) -> dict[str, Any]:
         hits = await asyncio.to_thread(retriever.retrieve, state["query"])
         if not hits:
             return {"answer": NOT_FOUND_MESSAGE, "sources": [], "tool_calls": []}
-        answer = llm.complete(
-            purpose="rag",
-            system=RAG_SYSTEM,
-            user=f"Question:\n{state['query']}\n\nContext:\n{_format_context(hits)}",
-        ).strip()
+        answer = (await complete(
+            "rag", RAG_SYSTEM, f"Question:\n{state['query']}\n\nContext:\n{_format_context(hits)}",
+        )).strip()
         if not answer:
             answer = NOT_FOUND_MESSAGE
+        if answer == NOT_FOUND_MESSAGE:
+            return {"answer": answer, "sources": [], "tool_calls": []}
         sources = [
             {
                 "filename": hit.filename,
@@ -85,78 +99,100 @@ def build_graph(llm: LLM, retriever: Retriever, mcp: MCPClient):
                 tools = await mcp.list_tools(session)
                 calls: list[dict[str, Any]] = []
                 if _query_has_relative_date(query) and _has_tool(tools, "get_current_datetime"):
-                    result = await mcp.call_tool(
-                        session,
-                        "get_current_datetime",
-                        {"timezone": "Asia/Kolkata"},
-                    )
+                    clock_args = {"timezone": "Asia/Kolkata"}
+                    try:
+                        result = await mcp.call_tool(session, "get_current_datetime", clock_args)
+                    except Exception as exc:
+                        return {
+                            "answer": "The clock tool couldn’t resolve the requested date.",
+                            "tool_calls": [{"name": "get_current_datetime", "args": clock_args, "result": {"error": _tool_error(exc)}}],
+                            "sources": [],
+                        }
                     calls.append(
                         {
                             "name": "get_current_datetime",
-                            "args": {"timezone": "Asia/Kolkata"},
+                            "args": clock_args,
                             "result": result,
                         }
                     )
                 answer: str | None = None
                 for _step in range(MAX_TOOL_STEPS):
-                    raw = llm.complete(
-                        purpose="tool",
-                        system=tool_system(tools),
-                        user=_tool_user(query, calls),
-                    )
+                    raw = await complete("tool", tool_system(tools), _tool_user(query, calls))
                     try:
                         decision = parse_json_object(raw)
                     except ValueError:
+                        if strict:
+                            raise CompletionError("OpenRouter returned invalid tool instructions. Try rephrasing your request.") from None
                         continue
                     action = str(decision.get("action") or "")
                     if action == "final":
-                        answer = str(decision.get("answer") or "").strip() or "Done."
+                        if strict and not isinstance(decision.get("answer"), str):
+                            raise CompletionError("OpenRouter returned an unreadable tool reply.")
+                        answer = str(decision.get("answer") or "").strip() if calls else "No tool was run. Try asking for a specific task or the current time."
                         break
                     if action != "call_tool":
+                        if strict:
+                            raise CompletionError("OpenRouter returned an unsupported tool instruction.")
                         continue
                     name = str(decision.get("tool") or "")
                     args = decision.get("arguments")
                     if args is None:
                         args = decision.get("args") or {}
                     if not isinstance(args, dict):
+                        if strict:
+                            raise CompletionError("OpenRouter returned invalid tool arguments.")
                         args = {}
                     if not _has_tool(tools, name):
-                        calls.append(
-                            {
-                                "name": name,
-                                "args": args,
-                                "result": {"error": "That tool is not available."},
-                            }
-                        )
-                        continue
+                        answer = "The requested tool is unavailable."
+                        break
                     if name == "create_task":
                         args = _absolute_due_date(query, args, calls)
+                        args = _preserve_task_title(query, args)
+                        if _query_has_relative_date(query) and _date_from_calls(calls) is None:
+                            answer = "The clock didn’t return a date. The task was not created."
+                            break
                     try:
                         result = await mcp.call_tool(session, name, args)
                     except Exception as exc:
-                        result = {"error": str(exc)}
+                        result = {"error": _tool_error(exc)}
                     calls.append({"name": name, "args": args, "result": result})
+                    if isinstance(result, dict) and "error" in result:
+                        answer = "The tool couldn’t complete the request."
+                        break
+                    # A saved task needs no second model decision. This protects
+                    # against duplicate writes and provider errors after the insert.
+                    if name == "create_task" and isinstance(result, dict) and result.get("status") == "created":
+                        due = f" It is due on {result['due_date']}." if result.get("due_date") else ""
+                        answer = f"Created task #{result['id']}: {result['title']}.{due}"
+                        break
+                    if name == "get_current_datetime" and isinstance(result, dict) and result.get("human") and result.get("iso"):
+                        answer = f"The current date and time ({result.get('timezone')}) is {result['human']} ({result['iso']})."
+                        break
                 if answer is None:
                     answer = _fallback_tool_answer(calls)
                 return {"answer": answer, "tool_calls": calls, "sources": []}
-        except Exception as exc:
-            logger.exception("MCP session failed")
+        except CompletionError:
+            raise
+        except Exception:
+            logger.error("MCP session failed")
             return {
-                "answer": f"I couldn't reach the tools service. {exc}",
+                "answer": "I couldn't reach the tools service. Check that the backend can start or connect to MCP.",
                 "tool_calls": [],
                 "sources": [],
             }
 
     async def direct_node(state: AgentState) -> dict[str, Any]:
-        answer = llm.complete(purpose="direct", system=DIRECT_SYSTEM, user=state["query"]).strip()
+        answer = (await complete("direct", DIRECT_SYSTEM, state["query"])).strip()
         return {"answer": answer or "Hello.", "sources": [], "tool_calls": []}
 
     async def responder(state: AgentState) -> dict[str, Any]:
         answer = (state.get("answer") or "").strip() or "I wasn't able to produce an answer."
         sources = list(state.get("sources") or [])
-        if state.get("route") == "rag" and sources and "[" not in answer and answer != NOT_FOUND_MESSAGE:
-            cites = ", ".join(f"[{item['filename']}, page {item['page']}]" for item in sources[:4])
-            answer = f"{answer}\n\nSources: {cites}"
+        if state.get("route") == "rag" and sources and answer != NOT_FOUND_MESSAGE:
+            citations = list(dict.fromkeys(f"[{item['filename']}, page {item['page']}]" for item in sources))
+            answer = re.sub(r"\[[^\[\]\n]+, page \d+\]", lambda match: match[0] if match[0] in citations else "", answer)
+            if not any(citation in answer for citation in citations):
+                answer = f"{answer.rstrip()}\n\nSources: {', '.join(citations[:4])}"
         return {
             "answer": answer,
             "sources": sources,
@@ -233,8 +269,6 @@ def _tool_user(query: str, calls: list[dict[str, Any]]) -> str:
 def _absolute_due_date(query: str, args: dict[str, Any], calls: list[dict[str, Any]]) -> dict[str, Any]:
     """Rewrite a relative due date using a date the clock tool already returned."""
     due = args.get("due_date")
-    if isinstance(due, str) and _ISO_DATE.fullmatch(due.strip()):
-        return args
     resolved = _date_from_calls(calls)
     if resolved is None:
         return args
@@ -246,9 +280,36 @@ def _absolute_due_date(query: str, args: dict[str, Any], calls: list[dict[str, A
         updated["due_date"] = (resolved - timedelta(days=1)).isoformat()
     elif "next week" in text:
         updated["due_date"] = (resolved + timedelta(days=7)).isoformat()
+    elif "next month" in text:
+        year, month = divmod(resolved.year * 12 + resolved.month, 12)
+        updated["due_date"] = date(year, month + 1, min(resolved.day, calendar.monthrange(year, month + 1)[1])).isoformat()
     elif "today" in text or "tonight" in text:
         updated["due_date"] = resolved.isoformat()
     return updated
+
+
+def _preserve_task_title(query: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Keep the user's wording when the model only changes articles or formatting."""
+    match = _RELATIVE_TASK_REQUEST.fullmatch(query.strip())
+    title = args.get("title")
+    if match is None or not isinstance(title, str):
+        return args
+
+    requested = match["title"].strip()
+    articles = {"a", "an", "the"}
+    requested_words = [word for word in re.findall(r"\w+", requested.casefold()) if word not in articles]
+    model_words = [word for word in re.findall(r"\w+", title.casefold()) if word not in articles]
+    if requested_words and requested_words == model_words:
+        return {**args, "title": requested[0].upper() + requested[1:]}
+    return args
+
+
+def _tool_error(exc: Exception) -> str:
+    message = str(exc)
+    for known in ("due_date must be a valid date in YYYY-MM-DD format", "title is required", "Unknown timezone"):
+        if known in message:
+            return "Choose a valid IANA timezone, such as Asia/Kolkata." if known == "Unknown timezone" else known
+    return "The tools service could not complete this action."
 
 
 def _date_from_calls(calls: list[dict[str, Any]]) -> date | None:

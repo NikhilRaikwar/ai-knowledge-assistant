@@ -1,41 +1,33 @@
+import { DMSans_400Regular } from "@expo-google-fonts/dm-sans/400Regular";
+import { DMSans_500Medium } from "@expo-google-fonts/dm-sans/500Medium";
+import { DMSans_700Bold } from "@expo-google-fonts/dm-sans/700Bold";
+import { Fraunces_700Bold } from "@expo-google-fonts/fraunces/700Bold";
+import { Lora_400Regular } from "@expo-google-fonts/lora/400Regular";
+import { Lora_700Bold } from "@expo-google-fonts/lora/700Bold";
 import { useFonts } from "expo-font";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import "react-native-reanimated";
 
+import { colors } from "@/src/theme";
+
 export { ErrorBoundary } from "expo-router";
-
-export const unstable_settings = {
-  anchor: "(tabs)",
-};
-
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.primaryInk, background: colors.background, card: colors.surface, text: colors.ink, border: colors.border } };
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
-  });
-
+  const [loaded, error] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, Fraunces_700Bold, Lora_400Regular, Lora_700Bold });
   useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+    if (loaded || error) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded, error]);
+  if (!loaded && !error) return null;
 
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null;
-  }
-
-  return (
-    <ThemeProvider value={DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
-  );
+  return <ThemeProvider value={theme}>
+    <StatusBar style="dark" />
+    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+    </Stack>
+  </ThemeProvider>;
 }

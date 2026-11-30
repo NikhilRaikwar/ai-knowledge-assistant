@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.llm import DEFAULT_OPENROUTER_MODEL
 
 def repo_root() -> Path:
     """Repository root. This file lives at backend/app/config.py."""
@@ -34,7 +35,7 @@ class Settings(BaseSettings):
     )
 
     openrouter_api_key: str = ""
-    openrouter_model: str = "google/gemini-2.0-flash-001"
+    openrouter_model: str = DEFAULT_OPENROUTER_MODEL
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     llm_mode: str = "auto"
 

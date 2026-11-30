@@ -1,231 +1,137 @@
-# AI Knowledge Assistant
+# Folio · AI Knowledge Assistant
 
-A mobile app for asking questions about uploaded PDF and TXT documents, plus a small agent that can create tasks and read the clock. The agent decides which path to take. Document answers come from retrieval. Task and clock requests go through an MCP server.
+Folio is an AI Knowledge Assistant for searching uploaded PDF and TXT documents, creating tasks, and reading the current time. Answers can cite filenames, pages, and excerpts. Tool results come from a real MCP server. The Expo app opens on Assistant, with Library and Tasks in the bottom navigation.
+
+## Screenshots
+
+Expo web at 390 points with the repository's sample data.
+
+| Library | Assistant | Tasks |
+| --- | --- | --- |
+| ![Library](docs/screenshots/folio-library.jpg) | ![Assistant](docs/screenshots/folio-home.jpg) | ![Tasks](docs/screenshots/folio-tasks.jpg) |
+
+[Upload chooser](docs/screenshots/folio-upload.jpg) · [Cited answer](docs/screenshots/folio-answer.jpg) · [Source details](docs/screenshots/folio-source.jpg) · [Task result](docs/screenshots/folio-task.jpg) · [Agent timeline](docs/screenshots/folio-agent.jpg) · [Clock result](docs/screenshots/folio-clock.jpg) · [Empty Library](docs/screenshots/folio-library-empty.jpg) · [Empty Tasks](docs/screenshots/folio-tasks-empty.jpg) · [Connection error](docs/screenshots/folio-offline.jpg)
+
+See the [Folio verification report](docs/folio-verification.md) for the tested flows and remaining native and provider checks.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph phone [Expo app]
-    docs[Documents]
-    chat[Chat]
-    tasks[Tasks]
-  end
-
-  subgraph api [FastAPI]
-    router[Router node]
-    rag[RAG node]
-    tool[Tool node]
-    direct[Direct reply]
-  end
-
-  phone -->|upload, chat, tasks| api
-  router -->|documents| rag
-  router -->|tool| tool
-  router -->|direct| direct
-  rag --> chroma[(ChromaDB)]
-  rag --> embed[fastembed BGE]
-  embed --> chroma
-  rag --> llm[OpenRouter LLM]
-  direct --> llm
-  tool --> llm
-  tool -->|list_tools and call_tool| mcp[MCP server]
-  mcp --> sqlite[(SQLite tasks)]
+    Expo[Expo · Library, Assistant, Tasks] --> API[FastAPI]
+    API -->|Upload| Ingest[pypdf or TXT · page-aware chunks]
+    Ingest --> BGE[fastembed · BGE small v1.5]
+    BGE --> Chroma[(Chroma)]
+    API -->|Chat| Graph[LangGraph router]
+    Graph -->|Documents| Chroma
+    Graph -->|Route and answer| LLM[OpenRouter or explicit local mode]
+    Graph -->|Tools| MCP[FastMCP · stdio]
+    API -->|List tasks| MCP
+    MCP --> SQLite[(SQLite)]
+    MCP --> Clock[Timezone-aware system clock]
 ```
 
-The router is a LangGraph node. It returns `{"route": "rag" | "tool" | "direct", "reason": "..."}` and the graph branches. Nothing in the tool path calls a Python function by a name baked into the agent. The MCP client asks the server which tools exist, then the model picks one of those names.
+- **Mobile** — Expo SDK 58, React 19, React Native 0.88, TypeScript 6, Expo Router, and React Native Web. Folio uses bundled Fraunces, DM Sans, and Lora, local SVG illustrations, reduced-motion-aware Reanimated transitions, and native haptics. Native DocumentPicker provides PDF and TXT selection. Upload progress covers transfer only. Indexing is reported as pending until the server returns.
+- **API** — Python 3.11 or 3.12, FastAPI, Pydantic Settings, Uvicorn, and LangGraph. The API opens a real stdio MCP subprocess on demand. Docker Compose also defines a separate streamable HTTP MCP service.
+- **Retrieval** — pypdf and UTF-8 TXT extraction, 800-character chunks with 120-character overlap by default, local BAAI/bge-small-en-v1.5 embeddings, and persistent cosine search in Chroma. The default search returns up to four chunks over a 0.62 similarity cutoff.
+- **Tools** — `create_task`, `get_current_datetime`, and `list_tasks`. Relative task dates use the MCP clock. SQLite preserves tasks across API restarts.
 
-## The five concepts
+## Windows setup
 
-| Concept | Where it lives | What it does |
-| --- | --- | --- |
-| LLM | `backend/app/llm.py` | OpenRouter through the OpenAI-compatible API (`https://openrouter.ai/api/v1`). Model defaults to `google/gemini-2.0-flash-001`. |
-| Agentic AI | `backend/app/agent/graph.py` | A `StateGraph` with an explicit router, then a document node, a tool node, or a direct reply, then a responder. |
-| RAG | `backend/app/rag/` | PDF via `pypdf`, TXT as text, chunks of about 800 characters with 120 of overlap, top 4 chunks above a similarity cutoff. Answers cite `[filename, page N]`. If nothing clears the cutoff, the reply is exactly `I couldn't find this in your documents.` |
-| MCP | `mcp_server/server.py`, `backend/app/agent/mcp_client.py` | One FastMCP server. Tools: `create_task`, `get_current_datetime`, `list_tasks`. The client uses the official MCP session and `list_tools()`. |
-| Vector database | `backend/app/rag/vectorstore.py`, `backend/app/rag/embeddings.py` | Embeddings behind an `Embeddings` interface. Chroma persistent store behind a `VectorStore` interface, cosine similarity. |
+Use PowerShell from the repository root. The first install requires Python 3.11 or 3.12 and Node 22. The example uses an installed Python 3.12 on PATH. Preserve existing local environment files.
 
-Relative dates such as "tomorrow" are not guessed from the API clock. If the request contains one, and the server advertised `get_current_datetime`, the tool node calls that tool first and only then creates the task with a `YYYY-MM-DD` due date.
-
-## Why these choices
-
-- **Expo (React Native, TypeScript).** One codebase, and `eas build -p android --profile preview` produces an APK. The UI is three tabs because the assignment is about the pipeline, not a large interface.
-- **FastAPI.** Async routes fit the MCP session and the LangGraph `ainvoke` call.
-- **LangGraph `StateGraph`.** The branch is visible in `build_graph` instead of hidden inside a single prompt.
-- **OpenRouter.** Any OpenAI-compatible model can be swapped with `OPENROUTER_MODEL`. No provider SDK beyond the OpenAI client.
-- **fastembed `BAAI/bge-small-en-v1.5`.** Local, free, and small enough for a free-tier host. The model downloads on the first embed. Tests use `LexicalEmbeddings` so they never download it and never need an API key.
-- **Chroma.** Persistent similarity search with a small API. `VectorStore` is the seam where pgvector would plug in: `add`, `similarity_search`, `delete_by_filename`, `list_documents`.
-- **MCP transport.** **stdio is the default.** The API process spawns `python -m mcp_server.server`. One container, no extra port, which is the reliable shape for a single Render service. **docker-compose uses streamable HTTP** so the tools server is a separate container. Both paths call `list_tools()` and then `call_tool()`. The package is pinned to `mcp` 1.30 because FastMCP was renamed in 2.x.
-- **Heuristic fallback.** If `OPENROUTER_API_KEY` is empty and `LLM_MODE=auto`, the same graph runs with `HeuristicLLM`. It follows the same route and tool JSON contracts, and document answers are quoted from retrieved chunks. `/health` reports `llm_mode: heuristic`. This is what the tests and the offline demo use. It is not a language model.
-
-## Project layout
-
-```
-backend/app/main.py              uvicorn entry
-backend/app/api/routes.py        /upload /chat /documents /tasks /health
-backend/app/agent/graph.py       router -> rag | tool | direct -> responder
-backend/app/agent/mcp_client.py  stdio or streamable HTTP client
-backend/app/rag/                 loader, chunker, embeddings, Chroma, retriever
-mcp_server/server.py             FastMCP tools
-mcp_server/tasks_db.py           SQLite
-mobile/                          Expo app, three tabs
-samples/hr_policy.txt            handbook used in the demo
+```powershell
+python3.12 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+& .\.venv\Scripts\python.exe -m pytest
 ```
 
-`POST /chat` returns:
+### OpenRouter
 
-```json
-{
-  "answer": "...",
-  "route": "rag",
-  "reason": "...",
-  "sources": [{ "filename": "hr_policy.txt", "page": 1, "snippet": "..." }],
-  "tool_calls": [{ "name": "create_task", "args": {}, "result": {} }]
-}
+Set these values in the root `.env`. Paste your key after `OPENROUTER_API_KEY=` and keep the file local. It is ignored by Git. The key belongs on the backend only.
+
+```dotenv
+LLM_MODE=openrouter
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=liquid/lfm-3-1.7b:free
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+MCP_TRANSPORT=stdio
 ```
 
-## Setup
+The [OpenRouter model catalog](https://openrouter.ai/api/v1/models) lists this model at zero prompt and completion token cost with structured output support. Free availability and quotas can change. Check the catalog before selecting a different model. Chat returns a configuration error if the key is missing in OpenRouter mode. Credential, rate limit, model, timeout, and malformed-output errors are surfaced without switching providers. A healthy `/health` confirms the local app configuration. Verify chat to prove completion access.
 
-Python 3.11 or 3.12. From the repository root:
+For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"` in that backend terminal. It uses deterministic routing and excerpts, with real local embeddings, Chroma, MCP, and SQLite. The first embedding call downloads the BGE model if it is not cached.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements-dev.txt
-cp .env.example .env
+### Start the backend
+
+```powershell
+Set-Location backend
+& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-Put your key in `.env` when you want the real model. Leave `OPENROUTER_API_KEY` empty to run the heuristic fallback.
+The backend example uses port 8001 because port 8000 conflicted on the Windows test machine. Port 8000 also works when available. Keep the mobile URL in sync. In stdio mode, start only Uvicorn. For Compose instead, run `docker compose up --build` from the root. Compose exposes FastAPI on 8000 and an independent MCP service on 8001.
 
-```bash
-cd backend
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
+### Start the app
 
-The API spawns the MCP server itself in stdio mode. You only start the MCP server by hand for the HTTP mode:
+In a second terminal from the repository root:
 
-```bash
-# from the repository root, with the venv active
-MCP_TRANSPORT=http MCP_HOST=127.0.0.1 MCP_PORT=8001 python -m mcp_server.server
-```
-
-Then set `MCP_TRANSPORT=http` and `MCP_HTTP_URL=http://127.0.0.1:8001/mcp` for the API.
-
-Tests do not need a key, a model download, or a running server:
-
-```bash
-pytest
-```
-
-### Mobile
-
-```bash
-cd mobile
+```powershell
+Set-Location mobile
 npm install
-cp .env.example .env
-```
-
-`EXPO_PUBLIC_API_URL` examples:
-
-| Where the app runs | URL |
-| --- | --- |
-| Android emulator | `http://10.0.2.2:8000` |
-| iOS simulator or Expo web | `http://localhost:8000` |
-| A phone on the same Wi-Fi | `http://<your-lan-ip>:8000` |
-| Render | `https://<your-service>.onrender.com` |
-
-Android cleartext HTTP is enabled in `app.json` so an `http://` API works. Then:
-
-```bash
-npx expo start
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Set EXPO_PUBLIC_API_URL=http://127.0.0.1:8001 in mobile/.env for Expo web.
 npx tsc --noEmit
+npx expo install --check
+npx expo start --web --port 8082
 ```
 
-### Docker Compose
+| Target | Example `EXPO_PUBLIC_API_URL` |
+| --- | --- |
+| Expo web on the API computer | `http://127.0.0.1:8001` |
+| Standard Android emulator | `http://10.0.2.2:8001` |
+| iOS simulator on the API Mac | `http://127.0.0.1:8001` |
+| Physical device on a trusted test LAN | `http://<computer-lan-ip>:8001` |
+| Preview or production package | The reachable `https://` URL of your backend |
 
-```bash
-docker compose up --build
+For a LAN test, bind Uvicorn to `0.0.0.0` and check that the firewall allows the private network. Use only sample documents with the unauthenticated demo backend. The mobile URL is baked into the JavaScript bundle, so restart Metro after editing it.
+
+### Android emulator or APK
+
+- Start the Android emulator in Android Studio and set the emulator URL. Run `npm run android` from `mobile/` with matching Expo Go, or use a development build.
+- For a locally compiled Android development build with an HTTP API, set `$env:ANDROID_ALLOW_CLEARTEXT = "1"` before `npx expo run:android`. The app config plugin sets the generated Android manifest. The default manifest setting disables cleartext. An already installed binary needs rebuilding to pick up manifest changes.
+- For an APK, link the project to your Expo account, provide signing credentials, and set `EXPO_PUBLIC_API_URL` to a reachable HTTPS URL in the EAS `preview` environment. Run `eas build --platform android --profile preview` from `mobile/`. The production profile outputs an Android App Bundle. Release bundles require HTTPS. A build result must be downloaded and installed before claiming native device verification.
+
+## Interview demo
+
+1. In **Library**, choose **Upload → From Files**, select `samples/hr_policy.txt`, then confirm with **Upload Document**. Folio shows the real chunk count and offers **Ask a Question** after indexing.
+2. In **Assistant**, ask “What is our company's annual leave policy?” The sample says **22 working days**. The **From your documents** badge and a source on page 1 should appear. Open the source to see the returned excerpts.
+3. Ask “What is the sabbatical policy for astronauts?” The intended response is `I couldn't find this in your documents.`
+4. Ask “Create a task to review the annual leave policy tomorrow.” Open **Agent details** to see `get_current_datetime` before `create_task`. The task date should be one day after the date returned in Asia/Kolkata. Open **View Tasks** to confirm the saved record.
+5. Ask “What is the current date and time?” Confirm that the clock result includes date, time and the returned timezone.
+
+The live smoke script uploads the sample TXT and a generated text PDF, checks citations and the no-match answer, and creates a task. Run it against a disposable data directory. Use `--mode openrouter` only with a verified free model and a configured key.
+
+```powershell
+& .\.venv\Scripts\python.exe -B scripts\smoke_test.py --url http://127.0.0.1:8001 --mode heuristic
 ```
 
-The API is on port 8000 and the MCP server is on port 8001. Pass `OPENROUTER_API_KEY` in the environment or a root `.env` if you want the real model. Compose stores Chroma and the task database in named volumes.
+## API
 
-## Deploy the API on Render
-
-`render.yaml` describes one Docker web service. The MCP server is not a second service: `MCP_TRANSPORT=stdio` makes the API spawn it.
-
-1. Push this repository to GitHub.
-2. In Render, create a Blueprint from `render.yaml`, or a new Web Service with Docker, root directory `/`, and health check `/health`.
-3. Set `OPENROUTER_API_KEY`. The other variables are already in `render.yaml`.
-4. Deploy. The first request that embeds text downloads `BAAI/bge-small-en-v1.5` (about 70 MB).
-
-The free tier disk is ephemeral. Uploaded chunks and tasks disappear when the instance restarts. That is fine for the interview demo and called out under limitations.
-
-## Android APK with EAS
-
-`mobile/eas.json` has a `preview` profile that builds an APK (`eas build -p android --profile preview`).
-
-1. Install the EAS CLI and log in: `npm install -g eas-cli && eas login`.
-2. From `mobile/`, set the public API URL to the deployed backend. Either edit `eas.json` → `build.preview.env.EXPO_PUBLIC_API_URL`, or run the build with that variable in the environment. The value is baked in at build time.
-3. `eas build -p android --profile preview`
-4. Install the APK from the Expo build page. The phone must be able to reach the URL you baked in.
-
-`10.0.2.2` only works inside the Android emulator. A real device needs the LAN IP or the Render URL.
-
-## Demo script
-
-Start the API, then the app. With no API key the heuristic mode still runs all three scenarios, because the answers are taken from retrieved chunks and the tools are the real MCP server.
-
-1. **Document question.** On Documents, upload `samples/hr_policy.txt`. In Chat, ask `What is our company's annual leave policy?` The badge says **Documents**. The answer cites `[hr_policy.txt, page 1]` and includes 22 working days. Tap a source card to read the excerpt.
-2. **Task.** Ask `Create a task to review the annual leave policy tomorrow.` The badge says **Tool**. The trace shows `get_current_datetime` first, then `create_task` with tomorrow's date. The Tasks tab lists it.
-3. **Clock.** Ask `What is the current date and time?` The badge says **Tool** and the card shows `get_current_datetime` in Asia/Kolkata.
-
-The same three calls with curl:
-
-```bash
-curl -F "file=@samples/hr_policy.txt" http://127.0.0.1:8000/upload
-curl -H 'content-type: application/json' \
-  -d '{"message":"What is our company'\''s annual leave policy?"}' \
-  http://127.0.0.1:8000/chat
-curl -H 'content-type: application/json' \
-  -d '{"message":"Create a task to review the annual leave policy tomorrow."}' \
-  http://127.0.0.1:8000/chat
-curl -H 'content-type: application/json' \
-  -d '{"message":"What is the current date and time?"}' \
-  http://127.0.0.1:8000/chat
-curl http://127.0.0.1:8000/tasks
-```
-
-A question the handbook does not contain, such as a sabbatical policy, returns `I couldn't find this in your documents.`
-
-## Configuration
-
-See `.env.example`. The settings that matter:
-
-| Variable | Default | Role |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `OPENROUTER_API_KEY` | empty | Empty selects the heuristic fallback when `LLM_MODE=auto`. |
-| `OPENROUTER_MODEL` | `google/gemini-2.0-flash-001` | Any tool-capable model on OpenRouter. |
-| `EMBEDDINGS_PROVIDER` | `fastembed` | `lexical` is the offline test embedder. |
-| `RELEVANCE_THRESHOLD` | `0.62` | Cosine cutoff tuned for bge-small. Raise it if unrelated chunks slip in. |
-| `MCP_TRANSPORT` | `stdio` | `http` plus `MCP_HTTP_URL` for a remote MCP server. |
-| `EXPO_PUBLIC_API_URL` | emulator localhost | Mobile only. See `mobile/.env.example`. |
+| GET | `/health` | Local model, embeddings, vector store, transport, and document status. |
+| POST | `/upload` | Multipart part `file`, one PDF or TXT up to 10 MiB. Returns indexed document metadata. |
+| GET | `/documents` | Document metadata and chunk counts. |
+| POST | `/chat` | JSON `{"message":"..."}` → answer, route, reason, sources, and ordered tool calls. |
+| GET | `/tasks` | Saved tasks, newest first. |
+| GET | `/docs` | Interactive API schema. |
 
-Switching embedding providers means deleting the Chroma directory (`data/chroma`). Vectors from one model are not comparable with another.
+## Known limits
 
-## Limitations
-
-- Heuristic mode quotes retrieved sentences. It does not write a fresh paragraph. Set the OpenRouter key for that.
-- No accounts. Everyone shares one Chroma collection and one task list.
-- Render's free disk does not persist uploads or tasks across restarts.
-- A TXT file is page 1 unless it contains form feeds. PDF page numbers are real.
-- The similarity cutoff is tuned for this embedding model and this handbook. Another corpus may need a different `RELEVANCE_THRESHOLD`.
-- The APK URL is fixed at build time.
-- Tool calls are limited to four steps after the optional clock lookup.
-
-## Possible next steps
-
-- Sign-in and a collection per user.
-- Swap `ChromaVectorStore` for pgvector without changing the agent.
-- Stream the answer into the chat bubble.
-- Persist the Render disk, or move files to object storage.
-- Add MCP tools the agent will pick up through `list_tools()` without a client change, as long as the tool description is clear.
+- Each turn is independent. Chat history is temporary and the API returns one complete response per turn. The browser routes are `/` for Assistant, `/library` for Library, and `/tasks` for Tasks. The legacy `/chat` route redirects to Assistant.
+- PDF support requires extractable text. There is no OCR, original file preview, document deletion, task editing, or reminder scheduler.
+- Sources are retrieved passages and may include related excerpts. The global cosine threshold was tuned for the sample corpus.
+- The demo has no user authentication or private workspaces. Keep private documents out of public or shared demos. Hosted model calls send retrieved context to the configured provider.
+- Local data persists on disk. The Render blueprint lacks a persistent disk, so it may lose uploads and tasks when the instance is replaced.
+- Native gestures, keyboard behavior, signing, and device connectivity require an emulator or physical device run even when Expo web passes.

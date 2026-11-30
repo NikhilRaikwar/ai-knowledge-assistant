@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime
+import re
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -44,6 +45,14 @@ class TaskStore:
         cleaned = title.strip()
         if not cleaned:
             raise ValueError("title is required")
+        due_date = _blank_to_none(due_date)
+        if due_date is not None:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", due_date):
+                raise ValueError("due_date must be a valid date in YYYY-MM-DD format")
+            try:
+                date.fromisoformat(due_date)
+            except ValueError:
+                raise ValueError("due_date must be a valid date in YYYY-MM-DD format") from None
         created_at = datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="seconds")
         with _connect(self.path) as connection:
             cursor = connection.execute(
@@ -51,7 +60,7 @@ class TaskStore:
                 INSERT INTO tasks (title, description, due_date, created_at)
                 VALUES (?, ?, ?, ?)
                 """,
-                (cleaned, _blank_to_none(description), _blank_to_none(due_date), created_at),
+                (cleaned, _blank_to_none(description), due_date, created_at),
             )
             task_id = int(cursor.lastrowid)
         return self.get_task(task_id)

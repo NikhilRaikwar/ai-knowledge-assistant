@@ -155,7 +155,15 @@ async def test_tool_choice_uses_discovered_tools_not_a_fixed_list() -> None:
 
 
 @pytest.mark.asyncio
-async def test_relative_date_calls_the_clock_tool_before_creating_a_task() -> None:
+@pytest.mark.parametrize(
+    ("model_title", "expected_title"),
+    [
+        ("Review the annual leave policy", "Review the annual leave policy"),
+        ("Review annual leave policy", "Review the annual leave policy"),
+        ("Review leave rules", "Review leave rules"),
+    ],
+)
+async def test_relative_date_calls_the_clock_tool_before_creating_a_task(model_title: str, expected_title: str) -> None:
     llm = ScriptedLLM(
         {
             "route": [json.dumps({"route": "tool", "reason": "create a task"})],
@@ -164,7 +172,7 @@ async def test_relative_date_calls_the_clock_tool_before_creating_a_task() -> No
                     {
                         "action": "call_tool",
                         "tool": "create_task",
-                        "arguments": {"title": "Review the annual leave policy", "due_date": "tomorrow"},
+                        "arguments": {"title": model_title, "due_date": "tomorrow"},
                     }
                 ),
                 json.dumps({"action": "final", "answer": "Created task #7 due 2026-11-30."}),
@@ -192,7 +200,9 @@ async def test_relative_date_calls_the_clock_tool_before_creating_a_task() -> No
     result = await graph.ainvoke({"query": "Create a task to review the annual leave policy tomorrow."})
 
     assert [name for name, _args in mcp.calls] == ["get_current_datetime", "create_task"]
+    assert mcp.calls[1][1]["title"] == expected_title
     assert mcp.calls[1][1]["due_date"] == "2026-11-30"
+    assert result["tool_calls"][1]["result"]["title"] == expected_title
     assert result["tool_calls"][1]["args"]["due_date"] == "2026-11-30"
 
 
@@ -213,3 +223,18 @@ async def test_direct_route_skips_documents_and_tools() -> None:
     assert result["sources"] == []
     assert result["tool_calls"] == []
     assert mcp.listings == 0
+
+
+@pytest.mark.asyncio
+async def test_unavailable_tool_is_not_reported_as_an_execution() -> None:
+    llm = ScriptedLLM(
+        {
+            "route": [json.dumps({"route": "tool", "reason": "requested an unsupported tool"})],
+            "tool": [json.dumps({"action": "call_tool", "tool": "unavailable", "arguments": {}})],
+        }
+    )
+    mcp = FakeMCP([], {})
+    result = await build_graph(llm, StubRetriever([]), mcp).ainvoke({"query": "Run a tool"})
+    assert "unavailable" in result["answer"]
+    assert result["tool_calls"] == []
+    assert mcp.calls == []

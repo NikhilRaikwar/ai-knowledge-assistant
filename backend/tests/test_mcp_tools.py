@@ -42,6 +42,14 @@ def test_task_store_rejects_blank_title(tmp_path: Path) -> None:
         store.create_task(title="   ")
 
 
+@pytest.mark.parametrize("due_date", ["tomorrow", "2026-02-30", "20261130", "2026-W49-1"])
+def test_task_store_rejects_invalid_due_dates(tmp_path: Path, due_date: str) -> None:
+    store = TaskStore(str(tmp_path / "tasks.db"))
+    with pytest.raises(ValueError, match="valid date"):
+        store.create_task(title="Review the policy", due_date=due_date)
+    assert store.list_tasks() == []
+
+
 @pytest.mark.asyncio
 async def test_mcp_stdio_discovers_and_calls_tools(tmp_path: Path) -> None:
     db_path = tmp_path / "tasks.db"
@@ -96,6 +104,11 @@ async def test_mcp_stdio_discovers_and_calls_tools(tmp_path: Path) -> None:
             assert task["title"] == "Review the annual leave policy"
             assert task["due_date"] == "2026-12-01"
             assert task["id"] == 1
+
+            invalid = await session.call_tool(
+                "create_task", {"title": "Invalid date", "due_date": "2026-02-31"},
+            )
+            assert invalid.isError is True
 
             listed_tasks = await session.call_tool("list_tasks", {})
             assert listed_tasks.isError is False

@@ -50,6 +50,7 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   text: string;
+  timestamp?: number;
   route?: RouteName;
   reason?: string;
   sources?: Source[];

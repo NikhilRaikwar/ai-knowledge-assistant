@@ -18,6 +18,7 @@ from app.api.schemas import (
     TaskOut,
 )
 from app.rag.indexer import index_document
+from app.llm import CompletionError
 from app.services import AppServices
 
 logger = logging.getLogger(__name__)
@@ -100,9 +101,11 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     services = _services(request)
     try:
         result = await services.graph.ainvoke({"query": body.message})
-    except Exception as exc:
-        logger.exception("chat failed")
-        raise HTTPException(status_code=502, detail=f"The assistant failed: {exc}") from exc
+    except CompletionError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from None
+    except Exception:
+        logger.error("Unexpected error handling a chat request")
+        raise HTTPException(status_code=502, detail="The Assistant couldn’t complete the request.") from None
     route = result.get("route") or "direct"
     if route not in {"rag", "tool", "direct"}:
         route = "direct"
@@ -121,8 +124,8 @@ async def tasks(request: Request) -> TaskList:
     try:
         async with services.mcp.connect() as session:
             result = await services.mcp.call_tool(session, "list_tasks", {})
-    except Exception as exc:
-        logger.exception("listing tasks failed")
-        raise HTTPException(status_code=502, detail=f"Could not reach the tools service: {exc}") from exc
+    except Exception:
+        logger.error("Could not list tasks through MCP")
+        raise HTTPException(status_code=502, detail="Could not reach the tools service.") from None
     rows = result.get("tasks", []) if isinstance(result, dict) else []
     return TaskList(tasks=[TaskOut(**row) for row in rows])
