@@ -61,7 +61,7 @@ OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 MCP_TRANSPORT=stdio
 ```
 
-The model is configurable through `OPENROUTER_MODEL`. Check availability and pricing in the [OpenRouter catalog](https://openrouter.ai/models) before running a hosted demo. Use a verified free override if needed. A healthy `/health` confirms local configuration. Verify chat to prove completion access.
+OpenRouter currently lists the assessment default as unavailable. For the demo, set `OPENROUTER_MODEL=liquid/lfm-3-1.7b:free` in the root `.env` or Render environment. That override passed an earlier authenticated run. A healthy `/health` confirms local configuration. Verify chat on the deployed revision to prove completion access. [Gemini availability](https://openrouter.ai/google/gemini-2.0-flash-001) · [Liquid free model](https://openrouter.ai/liquid/lfm-3-1.7b:free)
 
 For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"` in that backend terminal. It uses deterministic routing and excerpts, with real local embeddings, Chroma, MCP, and SQLite. The first embedding call downloads the BGE model if it is not cached.
 

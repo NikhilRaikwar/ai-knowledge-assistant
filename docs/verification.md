@@ -5,7 +5,7 @@
 - pytest: **45 passed**.
 - npx tsc --noEmit from mobile/: **passed**.
 - python scripts/smoke_test.py --mode heuristic: **passed** on port 8000 with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
-- Authenticated OpenRouter with the Gemini default: **to be re-verified**.
+- OpenRouter lists the Gemini default as unavailable. Authenticated demo checks on this revision are **to be re-verified** using an available override.
 
 ## Historical verification
 
