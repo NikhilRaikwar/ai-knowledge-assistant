@@ -165,9 +165,10 @@ def build_graph(llm: LLM, retriever: Retriever, mcp: MCPClient):
                         due = f" It is due on {result['due_date']}." if result.get("due_date") else ""
                         answer = f"Created task #{result['id']}: {result['title']}.{due}"
                         break
-                    if name == "get_current_datetime" and isinstance(result, dict) and result.get("human") and result.get("iso"):
-                        answer = f"The current date and time ({result.get('timezone')}) is {result['human']} ({result['iso']})."
-                        break
+                if calls and calls[-1]["name"] == "get_current_datetime":
+                    clock = calls[-1]["result"]
+                    if isinstance(clock, dict) and clock.get("human") and clock.get("iso"):
+                        answer = f"The current date and time ({clock.get('timezone')}) is {clock['human']} ({clock['iso']})."
                 if answer is None:
                     answer = _fallback_tool_answer(calls)
                 return {"answer": answer, "tool_calls": calls, "sources": []}

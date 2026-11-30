@@ -11,6 +11,7 @@ import pytest
 from app.agent.graph import build_graph
 from app.agent.mcp_client import ToolSpec
 from app.constants import NOT_FOUND_MESSAGE
+from app.llm import HeuristicLLM
 from app.rag.models import RetrievedChunk
 
 
@@ -238,3 +239,48 @@ async def test_unavailable_tool_is_not_reported_as_an_execution() -> None:
     assert "unavailable" in result["answer"]
     assert result["tool_calls"] == []
     assert mcp.calls == []
+
+@pytest.mark.parametrize(
+    ("question", "route"),
+    [
+        ("What time does annual leave need to be requested?", "rag"),
+        ("What day does the leave policy start?", "rag"),
+        ("What is the current date and time?", "tool"),
+        ("What is the current time?", "tool"),
+        ("What time is it?", "tool"),
+        ("What is today's date?", "tool"),
+        ("What day is it today?", "tool"),
+    ],
+)
+def test_heuristic_clock_route_requires_current_time_intent(question, route):
+    result = HeuristicLLM().complete(purpose="route", system="", user=question)
+    assert json.loads(result)["route"] == route
+
+
+@pytest.mark.asyncio
+async def test_model_can_call_clock_then_create_task():
+    llm = ScriptedLLM({
+        "route": [json.dumps({"route": "tool", "reason": "create a task"})],
+        "tool": [
+            json.dumps({"action": "call_tool", "tool": "get_current_datetime", "arguments": {}}),
+            json.dumps({"action": "call_tool", "tool": "create_task", "arguments": {
+                "title": "Review the annual leave policy", "due_date": "2026-11-30",
+            }}),
+        ],
+    })
+    mcp = FakeMCP(
+        tools=[
+            ToolSpec(name=name, description="", input_schema={"type": "object"})
+            for name in ("get_current_datetime", "create_task")
+        ],
+        results={
+            "get_current_datetime": _clock(),
+            "create_task": lambda args: {"status": "created", "id": 7, **args},
+        },
+    )
+    result = await build_graph(llm, StubRetriever([]), mcp).ainvoke({
+        "query": "Check the current date, then create a task to review the annual leave policy.",
+    })
+    assert [name for name, _ in mcp.calls] == ["get_current_datetime", "create_task"]
+    assert result["tool_calls"][-1]["result"]["status"] == "created"
+    assert "Created task #7" in result["answer"]

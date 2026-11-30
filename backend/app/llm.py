@@ -14,7 +14,7 @@ from typing import Protocol
 
 from app.constants import NOT_FOUND_MESSAGE
 
-DEFAULT_OPENROUTER_MODEL = "liquid/lfm-3-1.7b:free"
+DEFAULT_OPENROUTER_MODEL = "google/gemini-2.0-flash-001"
 
 
 class CompletionError(RuntimeError):
@@ -132,8 +132,9 @@ def _route(user: str) -> dict[str, str]:
         return {"route": "tool", "reason": "The user wants a task to be created."}
     if re.search(r"\b(list|show|get)\b.{0,20}\btasks?\b", query) or "my tasks" in query:
         return {"route": "tool", "reason": "The user wants the task list."}
-    if re.search(r"\b(current date|current time|date and time|what time|what day)\b", query) or (
-        re.search(r"\b(date|time)\b", query) and not re.search(r"\b(policy|leave|handbook|document)\b", query)
+    if re.search(
+        r"\b(?:current (?:date and time|date|time)|what time is it|today['’]s date|what day is it today)\b",
+        query,
     ):
         return {"route": "tool", "reason": "The user is asking for the current date or time."}
     if re.search(r"^(hi|hello|hey|thanks|thank you)\b", query) or "who are you" in query or "what can you do" in query:

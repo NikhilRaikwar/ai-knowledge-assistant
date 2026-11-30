@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   sheetOuter: { width: "100%", maxWidth: contentWidth, maxHeight: "88%" },
   sheet: { flexShrink: 1, backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...shadow },
   round: { borderRadius: radius.pill },
-  handleArea: { minHeight: 24, justifyContent: "center", alignItems: "center", touchAction: "none" },
+  handleArea: { minHeight: 24, justifyContent: "center", alignItems: "center" },
   handle: { height: 4, width: 40, borderRadius: 4, backgroundColor: "#ADA99C" },
   sheetHeader: { padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.sm, borderBottomColor: colors.border, borderBottomWidth: 1 },
   sheetBody: { padding: space.lg, gap: space.lg },

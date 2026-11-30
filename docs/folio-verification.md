@@ -1,5 +1,16 @@
 # Folio UI verification
 
+## Current assessment checks
+
+- pytest: **45 passed**.
+- npx tsc --noEmit from mobile/: **passed**.
+- python scripts/smoke_test.py --mode heuristic: **passed** on port 8000 with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
+- Authenticated OpenRouter with the Gemini default: **to be re-verified**.
+
+## Historical verification
+
+Earlier screenshots, Expo web export, native build, and hosted deployment are **to be re-verified** against this revision. Historical observations are retained for context.
+
 Folio ran on Expo web in Chrome with the local FastAPI and stdio MCP services on Windows. The QA API used isolated Chroma and SQLite data with `LLM_MODE=heuristic` set for that process. Backend application code and HTTP contracts did not change during the Folio redesign.
 
 | Check | Observed result |
@@ -16,9 +27,9 @@ Folio ran on Expo web in Chrome with the local FastAPI and stdio MCP services on
 | MCP failure | An invalid absolute due date returned a tool error inside HTTP 200, created no task, and showed a failure state in the conversation. |
 | API offline | With Uvicorn stopped, Library showed Offline and Reconnect. A failed chat submission restored the draft. |
 | Android config | Expo config introspection returned cleartext `false` by default and `true` with the Android development opt-in. The SDK, emulator, and EAS CLI were unavailable. No Android APK or native runtime test. |
-| OpenRouter | The saved key authenticated and `liquid/lfm-3-1.7b:free` returned structured JSON at zero recorded cost. A fresh FastAPI instance reported `llm_mode=openrouter`. Live TXT and PDF citations, the out-of-scope question, task creation, and the standalone clock passed across the smoke test and its paced follow-ups. |
+| OpenRouter | **To be re-verified** with the current Gemini default. The historical authenticated Liquid free run returned valid JSON at zero recorded cost. |
 
-The first OpenRouter smoke run hit HTTP 429 after the TXT check. The paced follow-up passed the PDF and clock checks and revealed that the model dropped an article from the task title. The backend now preserves the user's wording for explicit relative-date tasks when the model only changes articles or formatting. The authenticated retest saved `Review the annual leave policy` with the MCP clock's next-day date, `2026-12-01`.
+In the historical Liquid test, the first OpenRouter smoke run hit HTTP 429 after the TXT check. The paced follow-up passed the PDF and clock checks and revealed that the model dropped an article from the task title. The backend now preserves the user's wording for explicit relative-date tasks when the model only changes articles or formatting. The authenticated retest saved `Review the annual leave policy` with the MCP clock's next-day date, `2026-12-01`.
 
 ## Screenshots
 

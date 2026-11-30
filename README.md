@@ -33,8 +33,10 @@ flowchart LR
 
 - **Mobile** — Expo SDK 58, React 19, React Native 0.88, TypeScript 6, Expo Router, and React Native Web. Folio uses bundled Fraunces, DM Sans, and Lora, local SVG illustrations, reduced-motion-aware Reanimated transitions, and native haptics. Native DocumentPicker provides PDF and TXT selection. Upload progress covers transfer only. Indexing is reported as pending until the server returns.
 - **API** — Python 3.11 or 3.12, FastAPI, Pydantic Settings, Uvicorn, and LangGraph. The API opens a real stdio MCP subprocess on demand. Docker Compose also defines a separate streamable HTTP MCP service.
-- **Retrieval** — pypdf and UTF-8 TXT extraction, 800-character chunks with 120-character overlap by default, local BAAI/bge-small-en-v1.5 embeddings, and persistent cosine search in Chroma. The default search returns up to four chunks over a 0.62 similarity cutoff.
+- **Retrieval** — pypdf and UTF-8 TXT extraction, 800-character chunks with 120-character overlap by default, local BAAI/bge-small-en-v1.5 embeddings, and persistent cosine search in Chroma. The default search returns up to four chunks over a 0.70 similarity cutoff.
 - **Tools** — `create_task`, `get_current_datetime`, and `list_tasks`. Relative task dates use the MCP clock. SQLite preserves tasks across API restarts.
+
+LangGraph asks the LLM for a structured route decision. Document questions go to retrieval, task and live clock requests go to MCP, and greetings get a direct reply. The tool branch discovers tools through the MCP SDK before invoking them. The document branch extracts text, chunks and embeds it into Chroma, retrieves matching passages for the question, and passes them to the LLM for a cited answer.
 
 ## Windows setup
 
@@ -54,12 +56,12 @@ Set these values in the root `.env`. Paste your key after `OPENROUTER_API_KEY=` 
 ```dotenv
 LLM_MODE=openrouter
 OPENROUTER_API_KEY=
-OPENROUTER_MODEL=liquid/lfm-3-1.7b:free
+OPENROUTER_MODEL=google/gemini-2.0-flash-001
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 MCP_TRANSPORT=stdio
 ```
 
-The [OpenRouter model catalog](https://openrouter.ai/api/v1/models) lists this model at zero prompt and completion token cost with structured output support. Free availability and quotas can change. Check the catalog before selecting a different model. Chat returns a configuration error if the key is missing in OpenRouter mode. Credential, rate limit, model, timeout, and malformed-output errors are surfaced without switching providers. A healthy `/health` confirms the local app configuration. Verify chat to prove completion access.
+The model is configurable through `OPENROUTER_MODEL`. Check availability and pricing in the [OpenRouter catalog](https://openrouter.ai/models) before running a hosted demo. Use a verified free override if needed. A healthy `/health` confirms local configuration. Verify chat to prove completion access.
 
 For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"` in that backend terminal. It uses deterministic routing and excerpts, with real local embeddings, Chroma, MCP, and SQLite. The first embedding call downloads the BGE model if it is not cached.
 
@@ -67,10 +69,10 @@ For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"`
 
 ```powershell
 Set-Location backend
-& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The backend example uses port 8001 because port 8000 conflicted on the Windows test machine. Port 8000 also works when available. Keep the mobile URL in sync. In stdio mode, start only Uvicorn. For Compose instead, run `docker compose up --build` from the root. Compose exposes FastAPI on 8000 and an independent MCP service on 8001.
+The API uses port 8000. In stdio mode, start only Uvicorn. Alternatively, run `docker compose up --build` from the root. Compose uses port 8001 for the separate MCP service.
 
 ### Start the app
 
@@ -80,7 +82,7 @@ In a second terminal from the repository root:
 Set-Location mobile
 npm install
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Set EXPO_PUBLIC_API_URL=http://127.0.0.1:8001 in mobile/.env for Expo web.
+# Set EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 in mobile/.env for Expo web.
 npx tsc --noEmit
 npx expo install --check
 npx expo start --web --port 8082
@@ -88,21 +90,55 @@ npx expo start --web --port 8082
 
 | Target | Example `EXPO_PUBLIC_API_URL` |
 | --- | --- |
-| Expo web on the API computer | `http://127.0.0.1:8001` |
-| Standard Android emulator | `http://10.0.2.2:8001` |
-| iOS simulator on the API Mac | `http://127.0.0.1:8001` |
-| Physical device on a trusted test LAN | `http://<computer-lan-ip>:8001` |
+| Expo web on the API computer | `http://127.0.0.1:8000` |
+| Standard Android emulator | `http://10.0.2.2:8000` |
+| iOS simulator on the API Mac | `http://127.0.0.1:8000` |
+| Physical device on a trusted test LAN | `http://<computer-lan-ip>:8000` |
 | Preview or production package | The reachable `https://` URL of your backend |
 
 For a LAN test, bind Uvicorn to `0.0.0.0` and check that the firewall allows the private network. Use only sample documents with the unauthenticated demo backend. The mobile URL is baked into the JavaScript bundle, so restart Metro after editing it.
+
+## Linux and macOS setup
+
+From the repository root, using Python 3.11 or 3.12 and Node 22:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements-dev.txt
+test -f .env || cp .env.example .env
+python -m pytest
+cd backend
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal from the repository root:
+
+```bash
+cd mobile
+npm ci
+EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web --port 8082
+```
+
+## Deploy on Render
+
+1. Create a Blueprint in Render and connect the repository. Render reads the root `render.yaml` and builds the Dockerfile.
+2. Set `OPENROUTER_API_KEY` in the service environment and choose an available `OPENROUTER_MODEL` if needed. Set `LLM_MODE=openrouter` to require hosted completions.
+3. Use the HTTPS service URL and check `/health`, then run a chat request to verify the provider.
+
+The free instance has 512 MB RAM and an ephemeral filesystem. Re-upload the demo documents after a cold start from spin-down or another instance replacement. Task data can also be lost. [Render free services](https://render.com/docs/free)
 
 ### Android emulator or APK
 
 - Start the Android emulator in Android Studio and set the emulator URL. Run `npm run android` from `mobile/` with matching Expo Go, or use a development build.
 - For a locally compiled Android development build with an HTTP API, set `$env:ANDROID_ALLOW_CLEARTEXT = "1"` before `npx expo run:android`. The app config plugin sets the generated Android manifest. The default manifest setting disables cleartext. An already installed binary needs rebuilding to pick up manifest changes.
-- For an APK, link the project to your Expo account, provide signing credentials, and set `EXPO_PUBLIC_API_URL` to a reachable HTTPS URL in the EAS `preview` environment. Run `eas build --platform android --profile preview` from `mobile/`. The production profile outputs an Android App Bundle. Release bundles require HTTPS. A build result must be downloaded and installed before claiming native device verification.
+- For an APK, link the project to your Expo account, provide signing credentials, and set `EXPO_PUBLIC_API_URL` to a reachable HTTPS URL in the EAS `preview` environment. Run `eas build -p android --profile preview` from `mobile/`. The production profile outputs an Android App Bundle. Release bundles require HTTPS. A build result must be downloaded and installed before claiming native device verification.
 
-## Interview demo
+## Demo scenarios
+
+- Live API: `<RENDER_URL>`
+- APK: `<APK_LINK>`
+- Demo video: `<VIDEO_LINK>`
 
 1. In **Library**, choose **Upload → From Files**, select `samples/hr_policy.txt`, then confirm with **Upload Document**. Folio shows the real chunk count and offers **Ask a Question** after indexing.
 2. In **Assistant**, ask “What is our company's annual leave policy?” The sample says **22 working days**. The **From your documents** badge and a source on page 1 should appear. Open the source to see the returned excerpts.
@@ -113,7 +149,7 @@ For a LAN test, bind Uvicorn to `0.0.0.0` and check that the firewall allows the
 The live smoke script uploads the sample TXT and a generated text PDF, checks citations and the no-match answer, and creates a task. Run it against a disposable data directory. Use `--mode openrouter` only with a verified free model and a configured key.
 
 ```powershell
-& .\.venv\Scripts\python.exe -B scripts\smoke_test.py --url http://127.0.0.1:8001 --mode heuristic
+& .\.venv\Scripts\python.exe -B scripts\smoke_test.py --url http://127.0.0.1:8000 --mode heuristic
 ```
 
 ## API

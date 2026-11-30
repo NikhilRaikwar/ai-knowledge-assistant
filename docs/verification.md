@@ -1,11 +1,22 @@
 # Verification report
 
+## Current assessment checks
+
+- pytest: **45 passed**.
+- npx tsc --noEmit from mobile/: **passed**.
+- python scripts/smoke_test.py --mode heuristic: **passed** on port 8000 with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
+- Authenticated OpenRouter with the Gemini default: **to be re-verified**.
+
+## Historical verification
+
+Earlier screenshots, Expo web export, native build, and hosted deployment are **to be re-verified** against this revision. Historical observations are retained for context.
+
 Tested on Windows with Python 3.12.16, Node 22, and Chrome. The local QA API used an isolated Chroma collection and SQLite DB, with `LLM_MODE=heuristic` set in that process only. The app used Expo web. No native binary or physical device was used.
 
 | Check | Result |
 | --- | --- |
-| 1. Authenticated OpenRouter completion | **Blocked.** The key was absent. OpenRouter mode stayed selected and chat returned HTTP 503 with setup guidance. The public Models API lists the selected free candidate with structured-output support. |
-| 2. Model-driven routing | **Blocked for the hosted model.** Live heuristic routing passed for the demo prompts. The test suite exercised the provider adapter, provider errors, malformed routing output, and LangGraph branching. |
+| 1. Authenticated OpenRouter completion | **To be re-verified** with the current Gemini default. A later historical run passed using the Liquid free override. |
+| 2. Model-driven routing | **To be re-verified** with the current Gemini default. Historical live and unit checks covered routing. |
 | 3. TXT ingestion | **Passed.** `hr_policy.txt` yielded six real BGE/Chroma chunks. |
 | 4. PDF ingestion | **Passed.** A generated text-based PDF yielded one real BGE/Chroma chunk. |
 | 5. Grounded answer and citations | **Passed in heuristic mode.** The handbook answer reported 22 working days and cited `hr_policy.txt`, page 1. A research leave question found the PDF and cited its page 1. Chrome opened the grouped citation sheet with actual excerpts. |

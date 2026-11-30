@@ -12,7 +12,7 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
-        value: liquid/lfm-3-1.7b:free
+        value: google/gemini-2.0-flash-001
       - key: LLM_MODE
         value: auto
       - key: MCP_TRANSPORT
@@ -22,4 +22,4 @@ services:
       - key: EMBEDDING_MODEL
         value: BAAI/bge-small-en-v1.5
       - key: RELEVANCE_THRESHOLD
-        value: "0.62"
+        value: "0.70"

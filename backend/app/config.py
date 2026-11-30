@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     chroma_path: str = "./data/chroma"
     # Tuned for BAAI/bge-small-en-v1.5 cosine similarity. On-topic handbook
     # chunks land around 0.70-0.85; unrelated questions land around 0.40-0.58.
-    relevance_threshold: float = 0.62
+    relevance_threshold: float = 0.70
     top_k: int = Field(default=4, ge=1, le=20)
     chunk_size: int = Field(default=800, ge=200, le=4000)
     chunk_overlap: int = Field(default=120, ge=0, le=1000)

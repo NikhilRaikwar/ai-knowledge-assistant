@@ -24,12 +24,12 @@ services:
       MCP_TRANSPORT: http
       MCP_HTTP_URL: http://mcp:8001/mcp
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-liquid/lfm-3-1.7b:free}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.0-flash-001}
       LLM_MODE: ${LLM_MODE:-auto}
       EMBEDDINGS_PROVIDER: fastembed
       EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
       CHROMA_PATH: /data/chroma
-      RELEVANCE_THRESHOLD: "0.62"
+      RELEVANCE_THRESHOLD: "0.70"
     volumes:
       - backend-data:/data
     ports:
