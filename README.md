@@ -56,12 +56,12 @@ Set these values in the root `.env`. Paste your key after `OPENROUTER_API_KEY=` 
 ```dotenv
 LLM_MODE=openrouter
 OPENROUTER_API_KEY=
-OPENROUTER_MODEL=google/gemini-2.0-flash-001
+OPENROUTER_MODEL=openai/gpt-4o-mini
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 MCP_TRANSPORT=stdio
 ```
 
-OpenRouter currently lists the assessment default as unavailable. For the demo, set `OPENROUTER_MODEL=liquid/lfm-3-1.7b:free` in the root `.env` or Render environment. That override passed an earlier authenticated run. A healthy `/health` confirms local configuration. Verify chat on the deployed revision to prove completion access. [Gemini availability](https://openrouter.ai/google/gemini-2.0-flash-001) · [Liquid free model](https://openrouter.ai/liquid/lfm-3-1.7b:free)
+GPT-4o mini supports structured JSON routing. Override the model using OPENROUTER_MODEL. A healthy /health confirms local configuration. Verify chat to prove provider access. [OpenRouter pricing](https://openrouter.ai/openai/gpt-4o-mini)
 
 For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"` in that backend terminal. It uses deterministic routing and excerpts, with real local embeddings, Chroma, MCP, and SQLite. The first embedding call downloads the BGE model if it is not cached.
 
@@ -122,17 +122,19 @@ EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web --port 8082
 
 ## Deploy on Render
 
-1. Create a Blueprint in Render and connect the repository. Render reads the root `render.yaml` and builds the Dockerfile.
+1. Create a Blueprint in Render and connect the repository. Render reads the root `render.yaml` and installs the Python dependencies.
 2. Set `OPENROUTER_API_KEY` in the service environment and choose an available `OPENROUTER_MODEL` if needed. Set `LLM_MODE=openrouter` to require hosted completions.
 3. Use the HTTPS service URL and check `/health`, then run a chat request to verify the provider.
 
-The free instance has 512 MB RAM and an ephemeral filesystem. Re-upload the demo documents after a cold start from spin-down or another instance replacement. Task data can also be lost. [Render free services](https://render.com/docs/free)
+The Blueprint uses a paid Starter service. FastEmbed warms up during startup. Starter still has 512 MB RAM, so check Render events for memory failures during the demo. Upload only sample documents to this public assessment service. [Render pricing](https://render.com/pricing)
+
+**Cold start.** Without a persistent disk, Render instance restarts and redeploys can reset Chroma and tasks.db. Re-upload samples/hr_policy.txt before the demo.
 
 ### Android emulator or APK
 
 - Start the Android emulator in Android Studio and set the emulator URL. Run `npm run android` from `mobile/` with matching Expo Go, or use a development build.
 - For a locally compiled Android development build with an HTTP API, set `$env:ANDROID_ALLOW_CLEARTEXT = "1"` before `npx expo run:android`. The app config plugin sets the generated Android manifest. The default manifest setting disables cleartext. An already installed binary needs rebuilding to pick up manifest changes.
-- For an APK, link the project to your Expo account, provide signing credentials, and set `EXPO_PUBLIC_API_URL` to a reachable HTTPS URL in the EAS `preview` environment. Run `eas build -p android --profile preview` from `mobile/`. The production profile outputs an Android App Bundle. Release bundles require HTTPS. A build result must be downloaded and installed before claiming native device verification.
+- For an APK, run `eas login` and `eas init` from `mobile/` to link the project and populate `extra.eas.projectId`. Set the API URL with `eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://YOUR-SERVICE.onrender.com --visibility plaintext`. Run `eas build -p android --profile preview` and follow the Android signing prompts. The production profile outputs an Android App Bundle. Release bundles require HTTPS. Install the preview APK and run the demo before sharing its link.
 
 ## Demo scenarios
 

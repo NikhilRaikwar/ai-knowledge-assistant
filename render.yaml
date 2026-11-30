@@ -1,20 +1,21 @@
-# Single web service. The API spawns the MCP server over stdio, so the free
-# tier does not need a second service or a public tools port.
+# The Python API starts the MCP subprocess over stdio.
 services:
   - type: web
     name: ai-knowledge-assistant-api
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    plan: free
+    plan: starter
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
-        value: google/gemini-2.0-flash-001
+        value: openai/gpt-4o-mini
       - key: LLM_MODE
-        value: auto
+        value: openrouter
       - key: MCP_TRANSPORT
         value: stdio
       - key: EMBEDDINGS_PROVIDER

@@ -4,8 +4,8 @@
 
 - pytest: **45 passed**.
 - npx tsc --noEmit from mobile/: **passed**.
-- python scripts/smoke_test.py --mode heuristic: **passed** on port 8000 with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
-- OpenRouter lists the Gemini default as unavailable. Authenticated demo checks on this revision are **to be re-verified** using an available override.
+- python scripts/smoke_test.py --mode heuristic: **passed** against an isolated local API with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
+- OpenRouter smoke test with GPT-4o mini: **passed November 30, 2026 (Asia/Kolkata)**. The authenticated model routed TXT and PDF queries to RAG with citations, declined the unrelated question, and selected real MCP tools. The task was saved for December 1 after the MCP clock call. The standalone clock returned 23:49:11 Asia/Kolkata.
 
 ## Historical verification
 
@@ -15,8 +15,8 @@ Tested on Windows with Python 3.12.16, Node 22, and Chrome. The local QA API use
 
 | Check | Result |
 | --- | --- |
-| 1. Authenticated OpenRouter completion | **To be re-verified** with the current Gemini default. A later historical run passed using the Liquid free override. |
-| 2. Model-driven routing | **To be re-verified** with the current Gemini default. Historical live and unit checks covered routing. |
+| 1. Authenticated OpenRouter completion | **To be re-verified** on the earlier Gemini configuration. A later historical run passed using the Liquid free override. |
+| 2. Model-driven routing | **To be re-verified** on the earlier Gemini configuration. Historical live and unit checks covered routing. |
 | 3. TXT ingestion | **Passed.** `hr_policy.txt` yielded six real BGE/Chroma chunks. |
 | 4. PDF ingestion | **Passed.** A generated text-based PDF yielded one real BGE/Chroma chunk. |
 | 5. Grounded answer and citations | **Passed in heuristic mode.** The handbook answer reported 22 working days and cited `hr_policy.txt`, page 1. A research leave question found the PDF and cited its page 1. Chrome opened the grouped citation sheet with actual excerpts. |

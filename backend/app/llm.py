@@ -14,7 +14,7 @@ from typing import Protocol
 
 from app.constants import NOT_FOUND_MESSAGE
 
-DEFAULT_OPENROUTER_MODEL = "google/gemini-2.0-flash-001"
+DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini"
 
 
 class CompletionError(RuntimeError):

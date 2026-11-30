@@ -4,8 +4,8 @@
 
 - pytest: **45 passed**.
 - npx tsc --noEmit from mobile/: **passed**.
-- python scripts/smoke_test.py --mode heuristic: **passed** on port 8000 with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
-- OpenRouter lists the Gemini default as unavailable. Authenticated demo checks on this revision are **to be re-verified** using an available override.
+- python scripts/smoke_test.py --mode heuristic: **passed** against an isolated local API with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
+- OpenRouter smoke test with GPT-4o mini: **passed November 30, 2026 (Asia/Kolkata)**. The authenticated model routed TXT and PDF queries to RAG with citations, declined the unrelated question, and selected real MCP tools. The task was saved for December 1 after the MCP clock call. The standalone clock returned 23:49:11 Asia/Kolkata.
 
 ## Historical verification
 
@@ -27,7 +27,7 @@ Folio ran on Expo web in Chrome with the local FastAPI and stdio MCP services on
 | MCP failure | An invalid absolute due date returned a tool error inside HTTP 200, created no task, and showed a failure state in the conversation. |
 | API offline | With Uvicorn stopped, Library showed Offline and Reconnect. A failed chat submission restored the draft. |
 | Android config | Expo config introspection returned cleartext `false` by default and `true` with the Android development opt-in. The SDK, emulator, and EAS CLI were unavailable. No Android APK or native runtime test. |
-| OpenRouter | **To be re-verified** with the current Gemini default. The historical authenticated Liquid free run returned valid JSON at zero recorded cost. |
+| OpenRouter | **To be re-verified** on the earlier Gemini configuration. The historical authenticated Liquid free run returned valid JSON at zero recorded cost. |
 
 In the historical Liquid test, the first OpenRouter smoke run hit HTTP 429 after the TXT check. The paced follow-up passed the PDF and clock checks and revealed that the model dropped an article from the task title. The backend now preserves the user's wording for explicit relative-date tasks when the model only changes articles or formatting. The authenticated retest saved `Review the annual leave policy` with the MCP clock's next-day date, `2026-12-01`.
 
