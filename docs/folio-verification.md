@@ -7,9 +7,11 @@
 - python scripts/smoke_test.py --mode heuristic: **passed** against an isolated local API with a 0.70 relevance threshold, fastembed, Chroma, and stdio MCP.
 - OpenRouter smoke test with GPT-4o mini: **passed November 30, 2026 (Asia/Kolkata)**. The authenticated model routed TXT and PDF queries to RAG with citations, declined the unrelated question, and selected real MCP tools. The task was saved for December 1 after the MCP clock call. The standalone clock returned 23:49:11 Asia/Kolkata.
 
+- Public Render demo: **passed November 30, 2026 (Asia/Kolkata)**. Health reported OpenRouter with GPT-4o mini, fastembed, Chroma, and stdio MCP. The TXT sample indexed into six chunks. The live answer cited page 1 and reported 22 working days. Task #1 persisted with due date December 1. The live clock returned 23:55:44 Asia/Kolkata.
+
 ## Historical verification
 
-Earlier screenshots, Expo web export, native build, and hosted deployment are **to be re-verified** against this revision. Historical observations are retained for context.
+Earlier screenshots, Expo web export, and native build are **to be re-verified** against this revision. Historical observations are retained for context.
 
 Folio ran on Expo web in Chrome with the local FastAPI and stdio MCP services on Windows. The QA API used isolated Chroma and SQLite data with `LLM_MODE=heuristic` set for that process. Backend application code and HTTP contracts did not change during the Folio redesign.
 

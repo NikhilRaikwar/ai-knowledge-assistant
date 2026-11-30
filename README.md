@@ -138,7 +138,7 @@ The Blueprint uses a paid Starter service. FastEmbed warms up during startup. St
 
 ## Demo scenarios
 
-- Live API: `<RENDER_URL>`
+- Live API: [Folio on Render](https://ai-knowledge-assistant-api-98tb.onrender.com/health)
 - APK: `<APK_LINK>`
 - Demo video: `<VIDEO_LINK>`
 
