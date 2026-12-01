@@ -140,7 +140,6 @@ The Blueprint uses a paid Starter service. FastEmbed warms up during startup. St
 
 - Live API: [Folio on Render](https://ai-knowledge-assistant-api-98tb.onrender.com/health)
 - APK: [Download Android preview](https://expo.dev/artifacts/eas/9GLX11gIQgtKBWELWQZIrjemhjHqAP0UzwB7ai7x6gE.apk) · [Expo build details](https://expo.dev/accounts/nikhilraikwar/projects/ai-knowledge-assistant/builds/b5cd6b8f-c466-49f1-9f73-ca3ef707aec4). Expo lists the artifact expiration as December 15, 2026 at 1:14 AM IST.
-- Demo video: `<VIDEO_LINK>`
 
 1. In **Library**, choose **Upload → From Files**, select `samples/hr_policy.txt`, then confirm with **Upload Document**. Folio shows the real chunk count and offers **Ask a Question** after indexing.
 2. In **Assistant**, ask “What is our company's annual leave policy?” The sample says **22 working days**. The **From your documents** badge and a source on page 1 should appear. Open the source to see the returned excerpts.
