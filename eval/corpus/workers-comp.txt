@@ -1,0 +1,50 @@
+Workers' compensation
+
+Workers' compensation or workers' comp is a form of insurance providing wage replacement and medical benefits to employees injured in the course of employment in exchange for mandatory relinquishment of the employee's right to sue their employer for the tort of negligence.
+The trade-off between assured, limited coverage and lack of recourse outside the worker compensation system is known as "the compensation bargain". One of the problems that the compensation bargain solved is the problem of employers becoming insolvent as a result of high damage awards. The system of collective liability was created to prevent that and thus to ensure security of compensation to the workers.
+While plans differ among jurisdictions, provision can be made for weekly payments in place of wages (functioning in this case as a form of disability insurance), compensation for economic loss (past and future), reimbursement or payment of medical and like expenses (functioning in this case as a form of health insurance), and benefits payable to the dependents of workers killed during employment.
+General damage for pain and suffering and punitive damages for employer negligence are generally not available in workers' compensation plans, and negligence is generally not an issue in the case.
+
+== Origin and international comparison ==
+Laws regarding workers compensation vary, but the Workers' Accident Insurance system put into place by Prussian Chancellor Otto von Bismarck in 1884 with the start of Workers' Accident Laws is often cited as a model for the rest of Europe and, later, the United States. After the early Prussian experiments, the development of compensation laws around the world was in important respects the result of transnational networks among policymakers and social scientists. Thus while different countries have their own unique history of workers' compensation, compensation laws developed around the world as a global phenomenon, with each country's deliberation on compensation laws being informed by deliberation in other countries.
+
+=== Statutory no-fault compensation ===
+Workers' compensation statutes are intended to eliminate the need for litigation and the limitations of common law remedies by having employees give up the potential for pain- and suffering-related awards in exchange for not being required to prove tort (legal fault) on the part of their employer. The laws provide employees with monetary awards to cover loss of wages directly related to the accident as well as to compensate for permanent physical impairments and medical expenses.
+The laws also provide benefits for dependents of those workers who are killed in work-related accidents or illnesses. Some laws also protect employers and fellow workers by limiting the amount an injured employee can recover from an employer and by eliminating the liability of co-workers in most accidents. In the United States, state statutes establish this framework for most types of employment, while federal statutes are limited to federal employees or to workers employed in some significant aspect of interstate commerce.
+The exclusive remedy provision states that workers' compensation is the sole remedy available to injured workers, thus preventing employees from also making tort liability claims against their employers.
+
+=== Common law remedies ===
+In common law nations, the system was motivated by an "unholy trinity" of tort defenses available to employers, including contributory negligence, assumption of risk, and the fellow servant rule.
+Common law imposes obligations on employers to provide a safe workplace, provide safe tools, give warnings of dangers, provide adequate co-worker assistance (fit, trained, suitable "fellow servants") so that the worker is not overburdened, and promulgate and enforce safe work rules.
+Claims under the common law for worker injury are limited by three defenses afforded employers:
+
+The Fellow Servant Doctrine is that employer can be held harmless to the extent that injury was caused in whole or in part by a peer of the injured worker.
+Contributory negligence allows an employer to be held harmless to the extent that the injured employee failed to use adequate precautions required by ordinary prudence.
+Assumption of risk allows an employer to be held harmless to the extent the injured employee voluntarily accepted the risks associated with the work.
+
+=== Australia ===
+As Australia experienced a relatively influential labour movement in the late 19th and early 20th century, statutory compensation was implemented very early in Australia. Each territory has its own legislation and its own governing body.
+A typical example is Work Safe Victoria, which manages Victoria's workplace safety system. Its responsibilities include helping employees avoid workplace injuries occurring, enforcing Victoria's occupational and safety laws, providing reasonably priced workplace injury insurance for employers, assisting injured workers to return to the workforce, and managing the workers' compensation scheme by ensuring the prompt delivery of appropriate services and adopting prudent financial practices.
+Compensation law in New South Wales has recently (2013) been overhauled by the state government. In a push to speed up the process of claims and to reduce the amount of claims, a threshold of 11% WPI (whole person impairment) was implemented for physical injuries and 15% for psychiatric injuries
+Workers' compensation regulators for each of the states and territories are as follows:
+
+Australian Capital Territory – Work Safe Act
+New South Wales – State Insurance Regulatory Authority (formerly WorkCover NSW)
+Northern Territory – NT Work Safe
+Queensland – The Workers' Compensation Regulator (formerly Q-COMP)
+South Australia – ReturnToWork SA (from 1 July 2015)
+Tasmania – WorkCover Tasmania
+Victoria – WorkSafe Victoria
+Western Australia – WorkCover WA
+Every employer must comply with the state, territory or commonwealth legislation, as listed below, which applies to them:
+
+Federal legislation – Safety, Rehabilitation and Compensation Act 1988
+New South Wales – Workers Compensation Act 1987 and the Workplace Injury Management and Workers Compensation Act 1998
+Northern Territory – Work Health and Safety (National Uniform Legislation) Regulations
+Australian Capital Territory – Workers Compensation Act 1951
+Queensland – Workers Compensation and Rehabilitation Act 2003
+South Australia – Workers Rehabilitation and Compensation Act 1986
+Tasmania – Workers Rehabilitation and Compensation Act 1988
+
+=== Brazil ===
+The National Social Insurance Institute (in Portuguese, Instituto Nacional do Seguro Social – INSS) provides insurance for those who contribute. It is a public institution that aims to recognize and grant rights to its policyholders. The amount transferred by the INSS is used to replace the income of the worker taxpayer when he or she loses the ability to work due to sickness, disability, age, death, involuntary unemployment, or even pregnancy or imprisonment. During the first 15 days, the worker's salary is paid by the employer. After 15 days, the salary is paid by the INSS, as long as the employee is unable to work. Although the worker's income is guaranteed by the INSS, the employer is still responsible for any loss of working capacity, temporary or permanent, when found negligent or when its economic activity involves risk of accidents or developing labour-related diseases.
