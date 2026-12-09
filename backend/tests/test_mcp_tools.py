@@ -69,7 +69,17 @@ async def test_mcp_stdio_discovers_and_calls_tools(tmp_path: Path) -> None:
             await session.initialize()
             listed = await session.list_tools()
             names = {tool.name for tool in listed.tools}
-            assert names == {"create_task", "get_current_datetime", "list_tasks"}
+            assert names == {
+                "create_task",
+                "get_current_datetime",
+                "list_tasks",
+                "preview_leave_request",
+                "confirm_leave_request",
+                "decide_leave_request",
+                "cancel_leave_request",
+                "list_leave_requests",
+                "list_audit_log",
+            }
 
             clock = await session.call_tool(
                 "get_current_datetime",

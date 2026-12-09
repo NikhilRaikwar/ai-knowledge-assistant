@@ -112,6 +112,11 @@ async def test_three_demo_scenarios(app) -> None:
     assert policy["sources"]
     assert policy["sources"][0]["filename"] == "hr_policy.txt"
     assert policy["tool_calls"] == []
+    assert policy["trace"]["tokens_estimated"] is True
+    assert policy["trace"]["estimated_cost_usd"] is None
+    assert policy["trace"]["latency_ms"] >= 0
+    assert any(span["name"] == "retrieve" for span in policy["trace"]["spans"])
+    assert any(span["name"] == "llm" for span in policy["trace"]["spans"])
 
     assert missing.json()["answer"] == NOT_FOUND_MESSAGE
     assert missing.json()["sources"] == []

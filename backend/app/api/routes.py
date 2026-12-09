@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
@@ -20,6 +21,7 @@ from app.api.schemas import (
 from app.rag.indexer import index_document
 from app.llm import CompletionError
 from app.services import AppServices
+from app.trace import request_trace
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -57,6 +59,8 @@ def health(request: Request) -> HealthResponse:
         embedding_model=settings.embedding_model if settings.embeddings_provider == "fastembed" else "lexical-hash",
         vector_store="chromadb",
         mcp_transport=settings.mcp_transport,
+        retrieval_mode=settings.retrieval_mode,
+        reranker=settings.reranker,
         documents=documents,
     )
 
@@ -99,8 +103,14 @@ async def upload(file: UploadFile, request: Request) -> DocumentOut:
 @router.post("/chat", response_model=ChatResponse)
 async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     services = _services(request)
+    started = time.perf_counter()
     try:
-        result = await services.graph.ainvoke({"query": body.message})
+        with request_trace() as trace:
+            try:
+                result = await services.graph.ainvoke({"query": body.message})
+            finally:
+                trace.request_latency_ms = (time.perf_counter() - started) * 1000
+            payload = trace.to_dict()
     except CompletionError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from None
     except Exception:
@@ -109,12 +119,28 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     route = result.get("route") or "direct"
     if route not in {"rag", "tool", "direct"}:
         route = "direct"
+    tool_calls = result.get("tool_calls") or []
+    logger.info(
+        "chat completed",
+        extra={
+            "folio": {
+                "route": route,
+                "latency_ms": payload.get("latency_ms"),
+                "prompt_tokens": payload.get("prompt_tokens"),
+                "completion_tokens": payload.get("completion_tokens"),
+                "tokens_estimated": payload.get("tokens_estimated"),
+                "estimated_cost_usd": payload.get("estimated_cost_usd"),
+                "tools": [call.get("name") for call in tool_calls if isinstance(call, dict)],
+            }
+        },
+    )
     return ChatResponse(
         answer=result.get("answer") or "",
         route=route,
         reason=result.get("reason") or "",
         sources=result.get("sources") or [],
-        tool_calls=result.get("tool_calls") or [],
+        tool_calls=tool_calls,
+        trace=payload,
     )
 
 

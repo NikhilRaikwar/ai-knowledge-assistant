@@ -7,13 +7,9 @@ which keeps the embedding model from loading during pytest.
 
 from __future__ import annotations
 
-import logging
-
 from app.factory import create_app
+from app.logging_config import configure_logging
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-)
+configure_logging()
 
 app = create_app()

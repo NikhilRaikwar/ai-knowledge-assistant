@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, AsyncIterator
@@ -23,6 +24,7 @@ from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 
 from app.config import Settings, repo_root
+from app.trace import current_trace
 
 
 @dataclass(frozen=True)
@@ -47,10 +49,14 @@ class MCPClient:
             return
 
         env = os.environ.copy()
-        env.pop("OPENROUTER_API_KEY", None)
+        for secret in ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+            env.pop(secret, None)
         env["PYTHONPATH"] = str(self.repo_root) + os.pathsep + env.get("PYTHONPATH", "")
         env["TASKS_DB_PATH"] = self.settings.tasks_db_path
         env["MCP_TRANSPORT"] = "stdio"
+        env["MCP_ACTOR_ID"] = self.settings.mcp_actor_id
+        env["MCP_ACTOR_ROLE"] = self.settings.mcp_actor_role
+        env["LEAVE_CONFIRM_TTL_SECONDS"] = str(self.settings.leave_confirm_ttl_seconds)
         env["MCP_LOG_LEVEL"] = env.get("MCP_LOG_LEVEL", "WARNING")
         params = StdioServerParameters(
             command=sys.executable,
@@ -75,19 +81,31 @@ class MCPClient:
         ]
 
     async def call_tool(self, session: ClientSession, name: str, arguments: dict[str, Any]) -> Any:
-        result = await session.call_tool(name, arguments)
-        if result.isError:
-            message = _content_text(result) or "tool call failed"
-            raise RuntimeError(message)
-        if result.structuredContent is not None:
-            return result.structuredContent
-        text = _content_text(result)
-        if not text:
-            return {}
+        started = time.perf_counter()
+        outcome = "error"
         try:
-            return json.loads(text)
-        except json.JSONDecodeError:
-            return {"text": text}
+            result = await session.call_tool(name, arguments)
+            if result.isError:
+                message = _content_text(result) or "tool call failed"
+                raise RuntimeError(message)
+            if result.structuredContent is not None:
+                payload: Any = result.structuredContent
+            else:
+                text = _content_text(result)
+                if not text:
+                    payload = {}
+                else:
+                    try:
+                        payload = json.loads(text)
+                    except json.JSONDecodeError:
+                        payload = {"text": text}
+            outcome = "ok"
+            return payload
+        finally:
+            trace = current_trace()
+            if trace is not None:
+                # Tool arguments can contain a confirmation token. Record the name only.
+                trace.add("tool", (time.perf_counter() - started) * 1000, tool=name, outcome=outcome)
 
 
 def _content_text(result: Any) -> str:

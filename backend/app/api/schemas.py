@@ -33,12 +33,29 @@ class ToolCall(BaseModel):
     result: Any
 
 
+class TraceSpanOut(BaseModel):
+    name: str
+    latency_ms: float
+    attributes: dict[str, Any] = Field(default_factory=dict)
+
+
+class TraceOut(BaseModel):
+    spans: list[TraceSpanOut]
+    latency_ms: float | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    tokens_estimated: bool = False
+    estimated_cost_usd: float | None = None
+    cost_note: str | None = None
+
+
 class ChatResponse(BaseModel):
     answer: str
     route: Literal["rag", "tool", "direct"]
     reason: str
     sources: list[Source]
     tool_calls: list[ToolCall]
+    trace: TraceOut | None = None
 
 
 class DocumentOut(BaseModel):
@@ -72,4 +89,6 @@ class HealthResponse(BaseModel):
     embedding_model: str
     vector_store: str
     mcp_transport: str
+    retrieval_mode: str
+    reranker: str
     documents: int = Field(description="Number of uploaded documents, not chunks")

@@ -151,13 +151,34 @@ def build_graph(llm: LLM, retriever: Retriever, mcp: MCPClient):
                         if _query_has_relative_date(query) and _date_from_calls(calls) is None:
                             answer = "The clock didn’t return a date. The task was not created."
                             break
+                    if name == "confirm_leave_request" and not _user_repeated_confirmation(query, args):
+                        result = {
+                            "error": "Refused to confirm. The user must supply the pending id and confirmation token.",
+                            "status": "confirmation_required",
+                        }
+                        calls.append({"name": name, "args": _redact_token(args), "result": result})
+                        answer = "I will not file that leave request until you send the pending id and confirmation token."
+                        break
                     try:
                         result = await mcp.call_tool(session, name, args)
                     except Exception as exc:
                         result = {"error": _tool_error(exc)}
-                    calls.append({"name": name, "args": args, "result": result})
+                    calls.append({"name": name, "args": _redact_token(args), "result": result})
                     if isinstance(result, dict) and "error" in result:
                         answer = "The tool couldn’t complete the request."
+                        break
+                    if name == "preview_leave_request" and result.get("status") == "pending_confirmation":
+                        answer = (
+                            "I have not filed this leave request. "
+                            f"Reply with pending id {result.get('pending_id')} and confirmation token "
+                            f"{result.get('confirmation_token')} to file it."
+                        )
+                        break
+                    if name == "confirm_leave_request" and result.get("status") == "submitted":
+                        answer = (
+                            f"Filed leave request #{result.get('id')} for {result.get('employee_id')} "
+                            f"({result.get('start_date')} to {result.get('end_date')})."
+                        )
                         break
                     # A saved task needs no second model decision. This protects
                     # against duplicate writes and provider errors after the insert.
@@ -306,11 +327,38 @@ def _preserve_task_title(query: str, args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tool_error(exc: Exception) -> str:
-    message = str(exc)
+    message = " ".join(str(exc).split())
     for known in ("due_date must be a valid date in YYYY-MM-DD format", "title is required", "Unknown timezone"):
         if known in message:
             return "Choose a valid IANA timezone, such as Asia/Kolkata." if known == "Unknown timezone" else known
+    if _safe_tool_message(message):
+        return message
     return "The tools service could not complete this action."
+
+
+def _safe_tool_message(message: str) -> bool:
+    if not message or len(message) > 300:
+        return False
+    lowered = message.lower()
+    blocked = ("traceback", "exception", "api key", "secret", "token_hash", "sqlite")
+    return not any(word in lowered for word in blocked)
+
+
+def _user_repeated_confirmation(query: str, args: dict[str, Any]) -> bool:
+    """The model may only confirm a token the user actually typed."""
+    pending = str(args.get("pending_id") or "").strip()
+    token = str(args.get("confirmation_token") or "").strip()
+    if len(pending) < 4 or len(token) < 8:
+        return False
+    return pending in query and token in query
+
+
+def _redact_token(args: dict[str, Any]) -> dict[str, Any]:
+    if "confirmation_token" not in args:
+        return args
+    updated = dict(args)
+    updated["confirmation_token"] = "***" if str(updated.get("confirmation_token") or "") else ""
+    return updated
 
 
 def _date_from_calls(calls: list[dict[str, Any]]) -> date | None:
