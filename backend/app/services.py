@@ -36,6 +36,15 @@ def build_services(settings: Settings) -> AppServices:
         store,
         k=settings.top_k,
         threshold=settings.relevance_threshold,
+        mode=settings.retrieval_mode,
+        candidate_k=settings.candidate_k,
+        rerank_k=settings.rerank_k,
+        rrf_k=settings.rrf_k,
+        bm25_k1=settings.bm25_k1,
+        bm25_b=settings.bm25_b,
+        df_fraction=settings.bm25_rescue_df_fraction,
+        reranker_name=settings.reranker,
+        reranker_model=settings.colbert_model,
     )
     llm = build_llm(settings)
     mcp = MCPClient(settings)

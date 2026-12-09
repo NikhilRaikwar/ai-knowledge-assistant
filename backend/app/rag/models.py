@@ -21,6 +21,8 @@ class RetrievedChunk:
     page: int
     score: float
     chunk_index: int
+    dense_score: float | None = None
+    bm25_score: float | None = None
 
 
 @dataclass(frozen=True)

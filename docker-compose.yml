@@ -30,6 +30,11 @@ services:
       EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
       CHROMA_PATH: /data/chroma
       RELEVANCE_THRESHOLD: "0.70"
+      RETRIEVAL_MODE: hybrid
+      RERANKER: none
+      LOG_FORMAT: json
+      MCP_ACTOR_ID: demo-employee
+      MCP_ACTOR_ROLE: employee
     volumes:
       - backend-data:/data
     ports:

@@ -1,0 +1,32 @@
+Age Discrimination in Employment Act of 1967
+
+The Age Discrimination in Employment Act of 1967 (ADEA; 29 U.S.C. § 621 to 29 U.S.C. § 634) is a United States labor law that forbids employment discrimination against anyone, at least 40 years of age (see 29 U.S.C. § 631). The ADEA prevents age discrimination and provides equal employment opportunity under the conditions that were not explicitly covered in Title VII of the Civil Rights Act of 1964. The act also applies to the standards for pensions and benefits provided by employers, and requires that information concerning the needs of older workers be provided to the general public.
+
+== History ==
+In 1967, the ADEA was signed into law by President Lyndon B. Johnson.
+
+== Scope of protection ==
+The ADEA includes a broad ban of age discrimination against workers, at least the age of forty, and also specifically, the act prohibits:
+
+discrimination in hiring, promotions, wages, and termination of employment and layoffs;
+statements of specifications in age preference or limitations;
+denial of benefits to older employees: an employer may reduce benefits based on age, only if the cost of providing the reduced benefits to older workers is the same as the cost of providing full benefits to younger workers; and
+since 1986, it has prohibited mandatory retirement in most sectors, with phased elimination of mandatory retirement for tenured workers, such as college professors, in 1993.
+Mandatory retirement based on age is permitted for:
+
+executives over 65 years in high policy-making positions, who are entitled to a pension over a minimum yearly duration.
+
+== Covered employers ==
+The Act applies to employers, who employ at least twenty employees on a regular basis within the current or prior calendar year.
+
+== Amendments ==
+The ADEA was amended in 1986, and also in 1991, by the Older Workers Benefit Protection Act (Pub. L. 101-433) and the Civil Rights Act of 1991 (Pub. L. 102-166).
+
+== Case law ==
+The ADEA differs from the Civil Rights Act in that, the ADEA applies to employers of 20 or more employees (see 29 U.S.C. § 630) rather than 15 or more employees. Both acts however, only apply to employers in the industries affecting interstate commerce. The 20 employees can include overseas employees.
+It protects U.S. citizens working for U.S. employers operating abroad, except where it would violate the laws of that country.
+An age limit may be legally specified in the circumstance, where age has been shown to be a "bona fide occupational qualification [BFOQ], reasonably necessary to the normal operation of the particular business" (see 29 U.S.C. § 623(f)(1)). In practice, BFOQs for age are limited to the obvious (hiring a young actor to play a young character in a movie) or when public safety is at stake (for example, in the case of age limits for pilots and bus drivers).
+The ADEA does not prohibit an employer from favoring an older employee over a younger one, even when the younger one is over 40 years old. However, such practice may be illegal in states like New Jersey, New York, and District of Columbia where workers ages 18 and older are protected from age discrimination, therefore, employers cannot give preference to either younger or older workers.
+The United States Supreme Court, in Meacham v. Knolls Atomic Power Laboratory, 554 U.S. 84 (2008), held that the employer, not the employee, bears the burden of proving that a layoff or other action that hurts older workers more than others was based not on age but on some other “reasonable factor.”
+In Gomez-Perez v. Potter (2008), the Supreme Court allowed federal workers, who experience retaliation as a result of reporting age discrimination under the law, to sue for damages.
+In Kimel v. Florida Bd. of Regents, 528 U.S. 62 (2000), the Supreme Court held that state employees cannot sue states for monetary damages under the ADEA in federal court. The EEOC may still enforce the ADEA against states, and state employees may still sue state officials for declaratory and injunctive relief.

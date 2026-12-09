@@ -1,0 +1,407 @@
+{
+  "modes": {
+    "dense": {
+      "test": {
+        "n": 42,
+        "answerable": 34,
+        "unanswerable": 8,
+        "ranking": {
+          "n": 34,
+          "recall@1": 0.764706,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.855392
+        },
+        "answers_top4": {
+          "n_answered": 34,
+          "false_abstain": 0.0,
+          "citation_correct": 0.882353,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.676471,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 1,
+          "false_abstain": 0.970588,
+          "citation_correct": 1.0,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 1.0,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.029412,
+          "abstention_accuracy": 1.0
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 23,
+            "recall@4": 1.0,
+            "mrr": 0.836957
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 1.0,
+            "mrr": 0.893939
+          }
+        }
+      },
+      "dev": {
+        "n": 8,
+        "answerable": 6,
+        "unanswerable": 2,
+        "ranking": {
+          "n": 6,
+          "recall@1": 0.833333,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.916667
+        },
+        "answers_top4": {
+          "n_answered": 6,
+          "false_abstain": 0.0,
+          "citation_correct": 0.833333,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.833333,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 0,
+          "false_abstain": 1.0,
+          "citation_correct": null,
+          "lexical_support": null,
+          "evidence_in_answer": null,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.0,
+          "abstention_accuracy": 1.0
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 6,
+            "recall@4": 1.0,
+            "mrr": 0.916667
+          }
+        }
+      },
+      "all": {
+        "n": 50,
+        "answerable": 40,
+        "unanswerable": 10,
+        "ranking": {
+          "n": 40,
+          "recall@1": 0.775,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.864583
+        },
+        "answers_top4": {
+          "n_answered": 40,
+          "false_abstain": 0.0,
+          "citation_correct": 0.875,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.7,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 1,
+          "false_abstain": 0.975,
+          "citation_correct": 1.0,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 1.0,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.025,
+          "abstention_accuracy": 1.0
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 29,
+            "recall@4": 1.0,
+            "mrr": 0.853448
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 1.0,
+            "mrr": 0.893939
+          }
+        }
+      }
+    },
+    "hybrid_rrf": {
+      "test": {
+        "n": 42,
+        "answerable": 34,
+        "unanswerable": 8,
+        "ranking": {
+          "n": 34,
+          "recall@1": 0.794118,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.879902
+        },
+        "answers_top4": {
+          "n_answered": 34,
+          "false_abstain": 0.0,
+          "citation_correct": 0.823529,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.617647,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 30,
+          "false_abstain": 0.117647,
+          "citation_correct": 0.866667,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.666667,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.882353,
+          "abstention_accuracy": 0.75
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 23,
+            "recall@4": 1.0,
+            "mrr": 0.884058
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 1.0,
+            "mrr": 0.871212
+          }
+        }
+      },
+      "dev": {
+        "n": 8,
+        "answerable": 6,
+        "unanswerable": 2,
+        "ranking": {
+          "n": 6,
+          "recall@1": 0.833333,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.916667
+        },
+        "answers_top4": {
+          "n_answered": 6,
+          "false_abstain": 0.0,
+          "citation_correct": 0.833333,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.833333,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 6,
+          "false_abstain": 0.0,
+          "citation_correct": 0.833333,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.833333,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 1.0,
+          "abstention_accuracy": 1.0
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 6,
+            "recall@4": 1.0,
+            "mrr": 0.916667
+          }
+        }
+      },
+      "all": {
+        "n": 50,
+        "answerable": 40,
+        "unanswerable": 10,
+        "ranking": {
+          "n": 40,
+          "recall@1": 0.8,
+          "recall@4": 1.0,
+          "recall@8": 1.0,
+          "mrr": 0.885417
+        },
+        "answers_top4": {
+          "n_answered": 40,
+          "false_abstain": 0.0,
+          "citation_correct": 0.825,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.65,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 36,
+          "false_abstain": 0.1,
+          "citation_correct": 0.861111,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.694444,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.9,
+          "abstention_accuracy": 0.8
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 29,
+            "recall@4": 1.0,
+            "mrr": 0.890805
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 1.0,
+            "mrr": 0.871212
+          }
+        }
+      }
+    },
+    "hybrid_lexical": {
+      "test": {
+        "n": 42,
+        "answerable": 34,
+        "unanswerable": 8,
+        "ranking": {
+          "n": 34,
+          "recall@1": 0.735294,
+          "recall@4": 0.970588,
+          "recall@8": 1.0,
+          "mrr": 0.83701
+        },
+        "answers_top4": {
+          "n_answered": 34,
+          "false_abstain": 0.0,
+          "citation_correct": 0.823529,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.617647,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 30,
+          "false_abstain": 0.117647,
+          "citation_correct": 0.866667,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.666667,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.852941,
+          "abstention_accuracy": 0.75
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 23,
+            "recall@4": 1.0,
+            "mrr": 0.880435
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 0.909091,
+            "mrr": 0.746212
+          }
+        }
+      },
+      "dev": {
+        "n": 8,
+        "answerable": 6,
+        "unanswerable": 2,
+        "ranking": {
+          "n": 6,
+          "recall@1": 0.833333,
+          "recall@4": 0.833333,
+          "recall@8": 1.0,
+          "mrr": 0.866667
+        },
+        "answers_top4": {
+          "n_answered": 6,
+          "false_abstain": 0.0,
+          "citation_correct": 0.833333,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.833333,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 6,
+          "false_abstain": 0.0,
+          "citation_correct": 0.833333,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.833333,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.833333,
+          "abstention_accuracy": 1.0
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 6,
+            "recall@4": 0.833333,
+            "mrr": 0.866667
+          }
+        }
+      },
+      "all": {
+        "n": 50,
+        "answerable": 40,
+        "unanswerable": 10,
+        "ranking": {
+          "n": 40,
+          "recall@1": 0.75,
+          "recall@4": 0.95,
+          "recall@8": 1.0,
+          "mrr": 0.841458
+        },
+        "answers_top4": {
+          "n_answered": 40,
+          "false_abstain": 0.0,
+          "citation_correct": 0.825,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.65,
+          "llm_judge_faithfulness": null
+        },
+        "gated_0.70": {
+          "n_answered": 36,
+          "false_abstain": 0.1,
+          "citation_correct": 0.861111,
+          "lexical_support": 1.0,
+          "evidence_in_answer": 0.694444,
+          "llm_judge_faithfulness": null,
+          "system_recall@4": 0.85,
+          "abstention_accuracy": 0.8
+        },
+        "by_kind": {
+          "lexical": {
+            "n": 29,
+            "recall@4": 0.965517,
+            "mrr": 0.877586
+          },
+          "paraphrase": {
+            "n": 11,
+            "recall@4": 0.909091,
+            "mrr": 0.746212
+          }
+        }
+      }
+    }
+  },
+  "embedder": "lexical",
+  "embedding_model": "lexical-hash",
+  "chunk_count": 264,
+  "corpus_files": 20,
+  "question_count": 50,
+  "answerer": "heuristic",
+  "judge": {
+    "status": "not_run",
+    "reason": "No provider was called. Lexical support below is token overlap, not an LLM judge. A cached or live judge needs a provider key and is intentionally absent from this file."
+  },
+  "recorded_on": {
+    "python": "3.12.3",
+    "system": "Linux-6.18.67+-x86_64-with-glibc2.39"
+  },
+  "hyperparameters": {
+    "ranking_k": 20,
+    "answer_k": 4,
+    "gated_threshold": 0.7,
+    "candidate_k": 20,
+    "rerank_k": 8,
+    "rrf_k": 60,
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "bm25_rescue_df_fraction": 0.1,
+    "missing_term_length": 8,
+    "chunk_size": 800,
+    "chunk_overlap": 120
+  },
+  "notes": [
+    "Ranking metrics ignore the cosine cutoff.",
+    "The 0.70 gate is the pre-existing BGE handbook cutoff. It was not selected on this question set.",
+    "Lexical support is token overlap with the cited chunk, not an NLI or LLM judge.",
+    "The heuristic answerer quotes a retrieved sentence. Hosted-model quality is not claimed here."
+  ]
+}

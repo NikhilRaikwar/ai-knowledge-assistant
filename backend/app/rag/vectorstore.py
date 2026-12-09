@@ -15,9 +15,25 @@ from app.rag.models import VectorRecord
 
 
 class ScoredMatch:
-    def __init__(self, text: str, score: float, metadata: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        text: str,
+        score: float,
+        metadata: dict[str, Any],
+        id: str | None = None,
+    ) -> None:
         self.text = text
         self.score = score
+        self.metadata = metadata
+        self.id = id
+
+
+class StoredChunk:
+    """One indexed chunk, including the id BM25 and fusion need."""
+
+    def __init__(self, id: str, text: str, metadata: dict[str, Any]) -> None:
+        self.id = id
+        self.text = text
         self.metadata = metadata
 
 
@@ -36,6 +52,9 @@ class VectorStore(Protocol):
 
     def count(self) -> int:
         """Number of stored chunks."""
+
+    def list_chunks(self) -> list[StoredChunk]:
+        """Every stored chunk. Hybrid retrieval builds BM25 from this list."""
 
 
 class ChromaVectorStore:
@@ -72,11 +91,19 @@ class ChromaVectorStore:
         documents = (result.get("documents") or [[]])[0]
         metadatas = (result.get("metadatas") or [[]])[0]
         distances = (result.get("distances") or [[]])[0]
+        ids = (result.get("ids") or [[]])[0]
         matches: list[ScoredMatch] = []
-        for text, metadata, distance in zip(documents, metadatas, distances, strict=False):
+        for text, metadata, distance, chunk_id in zip(documents, metadatas, distances, ids, strict=False):
             # Chroma cosine space returns cosine distance (1 - cosine similarity).
             similarity = 1.0 - float(distance)
-            matches.append(ScoredMatch(text=text or "", score=similarity, metadata=dict(metadata or {})))
+            matches.append(
+                ScoredMatch(
+                    text=text or "",
+                    score=similarity,
+                    metadata=dict(metadata or {}),
+                    id=str(chunk_id) if chunk_id is not None else None,
+                )
+            )
         return matches
 
     def delete_by_filename(self, filename: str) -> None:
@@ -110,3 +137,17 @@ class ChromaVectorStore:
 
     def count(self) -> int:
         return int(self.collection.count())
+
+    def list_chunks(self) -> list[StoredChunk]:
+        if self.collection.count() == 0:
+            return []
+        found = self.collection.get(include=["documents", "metadatas"])
+        chunks: list[StoredChunk] = []
+        for chunk_id, text, metadata in zip(
+            found.get("ids") or [],
+            found.get("documents") or [],
+            found.get("metadatas") or [],
+            strict=False,
+        ):
+            chunks.append(StoredChunk(id=str(chunk_id), text=text or "", metadata=dict(metadata or {})))
+        return chunks

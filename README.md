@@ -1,174 +1,166 @@
 # Folio · AI Knowledge Assistant
 
-Folio is an AI Knowledge Assistant for searching uploaded PDF and TXT documents, creating tasks, and reading the current time. Answers can cite filenames, pages, and excerpts. Tool results come from a real MCP server. The Expo app opens on Assistant, with Library and Tasks in the bottom navigation.
+Folio answers questions from uploaded PDF and TXT files, cites the page it used, and can file a task or a leave request through a real MCP server. It is a small system with the pieces an applied-AI role actually argues about: hybrid retrieval, a measured eval, a tool with a confirmation step, and a trace of latency and tokens.
 
-## Screenshots
+The demo UI is an Expo app. The API is FastAPI. Routing is a LangGraph graph. Vectors are BGE-small in Chroma. The tool server is FastMCP over stdio.
 
-Expo web at 390 points with the repository's sample data.
+## Problem
+
+A handbook assistant that only does dense top-4 with a fixed cutoff cannot show whether a rare citation (`§2612`, `$7.25`, `Garcetti`) was retrieved, whether an off-topic question was refused, or what the call cost. Folio is that assistant, plus the measurement and the guardrails around it.
+
+## Results
+
+Recorded on the test split of a 50-question set (34 answerable, 8 unanswerable on test) over 20 truncated Wikipedia articles, 264 chunks. Embeddings are `BAAI/bge-small-en-v1.5`. The answerer is the **heuristic quoter**, not a hosted model. Full definitions, the dev split, and the lexical run are in [eval/README.md](eval/README.md). The JSON is `eval/results/bge-small.json` and `eval/results/bge-small-colbert.json`. Figures below are rounded from those files. Nothing here was typed in by hand.
+
+Ranking metrics use no cosine cutoff. Recall@4 is saturated, so MRR is the ranking comparison.
+
+| Configuration | Recall@1 | Recall@4 | MRR | Citation correct | Evidence in answer | Gated recall@4 | Abstention |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dense only | 0.824 | 1.000 | 0.895 | 0.853 | 0.676 | 0.941 | 0.875 |
+| Hybrid, RRF, no rerank | 0.853 | 1.000 | 0.914 | 0.824 | 0.618 | 0.971 | 0.625 |
+| Hybrid + lexical rerank | 0.735 | 0.971 | 0.843 | 0.824 | 0.618 | 0.941 | 0.625 |
+| Hybrid + ColBERT | 0.912 | 1.000 | 0.939 | 0.794 | 0.618 | 0.971 | 0.625 |
+
+Deltas against dense, same test split, same BGE index:
+
+- RRF fusion: MRR **+0.020**, gated recall@4 **+0.029**, abstention **−0.250**.
+- Lexical proximity rerank: MRR **−0.051**. It is not the default.
+- ColBERT late-interaction rerank (`answerdotai/answerai-colbert-small-v1`): MRR **+0.044** versus dense and **+0.025** versus fusion. Abstention stays at the fusion level, 0.625.
+
+Lexical support is 1.000 in every row because the heuristic copies a sentence from the cited chunk. That is not model faithfulness. `llm_judge_faithfulness` is null. Scoring it needs a provider key. See [eval/README.md](eval/README.md).
+
+The default API configuration is hybrid fusion with `RERANKER=none`. That choice was made after this table. It was not a held-out decision. BM25 `k1`/`b`, RRF `k=60`, the candidate pool, and the 0.70 cutoff were fixed before the run. The 0.70 cutoff is the old handbook threshold for BGE. It was not tuned on these questions. On the lexical hash embedder the same cutoff gates almost everything out (system recall@4 0.029). That run is `eval/results/lexical.json`, and CI fails if it changes.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph app [Expo]
+    Library
+    Assistant
+    Tasks
+  end
+  app --> API[FastAPI]
+  API --> Graph[LangGraph router]
+  Graph --> Retriever
+  subgraph retrieval [Hybrid retrieval]
+    Dense[BGE cosine in Chroma]
+    Sparse[BM25 over the same chunks]
+    Fuse[Reciprocal rank fusion]
+    Head[Optional rerank of the head]
+    Dense --> Fuse
+    Sparse --> Fuse
+    Fuse --> Head
+  end
+  Retriever --> retrieval
+  Graph --> Models[OpenRouter or OpenAI or Anthropic or heuristic]
+  Graph --> MCP[FastMCP stdio]
+  MCP --> DB[(SQLite: tasks, leave, audit)]
+  API --> Trace[JSON log: latency, tokens, cost if priced]
+```
+
+Upload extracts text with pypdf or UTF-8, splits each page on its own (800 characters, 120 overlap), and embeds with `BAAI/bge-small-en-v1.5`. A question is routed to documents, to tools, or to a short reply.
+
+Hybrid search takes 20 dense neighbors and 20 BM25 neighbors, fuses them with reciprocal rank fusion (`k = 60`), and optionally reranks the first 8. A chunk below the cosine cutoff is kept only when it contains a rare query term. If the query names an 8-character token the index has never seen, that lexical rescue is turned off, so the word "policy" cannot save a question about sabbaticals for astronauts.
+
+The model client is one interface with four implementations: OpenRouter, OpenAI (same Chat Completions API, different base URL), Anthropic Messages, and the heuristic. Retries cover timeouts and 429/5xx. A 401 does not retry and does not fall back unless `LLM_FALLBACK=heuristic` is set. Cost is computed only when you set a price and the provider returned token counts.
+
+## Tools
+
+`create_task`, `list_tasks`, and `get_current_datetime` are the small tools. The one with side effects is leave:
+
+1. `preview_leave_request` validates dates (at most 30 days), writes a pending row, and returns a one-time token. It does not file anything. The token is stored as a SHA-256 hash.
+2. The graph will not call `confirm_leave_request` unless the user's own message contains that pending id and token. A model that just saw the token cannot confirm it in the same turn.
+3. `decide_leave_request` requires the process role `manager` or `admin`. The role is `MCP_ACTOR_ROLE`. It is not a tool argument.
+4. `list_audit_log` is admin-only. Denied calls are audited too.
+
+Employees see their own requests. The same SQLite file holds tasks, pending confirmations, leave rows, and the audit log.
+
+## Reproduce
+
+```bash
+bash scripts/reproduce.sh
+```
+
+Python 3.11 or 3.12. That installs the venv, runs pytest, and checks the lexical eval. No key. No model download.
+
+```bash
+make api
+```
+
+Then, in `mobile/`: `npm ci` and `EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web --port 8082`.
+
+`docker compose up --build` runs the API and a separate HTTP MCP process. The hosted path is [docs/deploy.md](docs/deploy.md). Copy `.env.example` to `.env` and leave the keys empty for the heuristic.
+
+BGE and ColBERT numbers, which do download models:
+
+```bash
+make eval-bge
+make eval-colbert
+```
+
+## Design choices
+
+- **Fusion before a neural rerank.** BM25 is there for identifiers the embedding smooths over. RRF does not require the two scores to share a scale. ColBERT is opt-in because it won on MRR and because it is a 130 MB download on the first query.
+- **The lexical reranker lost, so it is not the default.** Shipping it would freeze a measured regression. It remains available as `RERANKER=lexical` for machines that cannot download ColBERT.
+- **The cutoff stays at 0.70.** Moving it to maximize this table would make the README a tuning log. The gated columns show what that old threshold does, including the abstention drop once rare-term rescue is on.
+- **The heuristic is a stand-in, not a fake GPT.** Tests, CI, and the answer metrics run with no key. Hosted quality is not claimed.
+- **Confirmation is two calls plus an agent-side check.** The server stores only the hash. The agent refuses to forward a confirm whose token is not in the user message.
+- **Prices are configuration.** Unknown models and estimated heuristic tokens get `estimated_cost_usd: null`.
+
+## Failure modes
+
+- Hybrid rescue answers more unanswerable traps. Abstention on the test split falls from 0.875 to 0.625. Two traps share `sabbatical` and `FMLA` with the corpus on purpose.
+- Recall@4 does not distinguish these retrievers on this set. A harder corpus would.
+- The heuristic's perfect lexical support is an artifact of copying a sentence. A hosted model can be less faithful and more fluent. That has not been measured.
+- The confirmation token is in the chat reply, because the API is stateless and there is no confirm button. The reply is the secret.
+- One process role is not per-user auth. Anyone who can hit `/chat` acts as `MCP_ACTOR_ID`.
+- Render has no disk. Uploads and leave rows die on restart.
+- The Wikipedia files are excerpts. A miss can mean "not in the excerpt."
+- BM25 is rebuilt from Chroma on each query. That is fine at a few hundred chunks and wasteful past that.
+- ColBERT on the hot path adds a model load and a MaxSim over the head. It is off unless `RERANKER=colbert`.
+
+## What I would do next
+
+- Fit the cosine cutoff on the dev split only, freeze it, and re-report test. Do not touch the 34 test questions while doing it.
+- Run a pinned model as a faithfulness judge, cache the completions, and publish the cache. Until that exists the judge column stays null.
+- Replace the token-in-the-reply with a confirm control that sends the token without asking the model to copy it.
+- Pass a real user id into MCP per request, and separate indexes per tenant, before any document that is not a sample.
+- Keep a BM25 postings list next to Chroma instead of scanning every chunk per query.
+- Sample production traces into the eval set so the next corpus is not only Wikipedia.
+
+## Demo
+
+Live API health: [Folio on Render](https://ai-knowledge-assistant-api-98tb.onrender.com/health). The Android preview APK is [here](https://expo.dev/artifacts/eas/9GLX11gIQgtKBWELWQZIrjemhjHqAP0UzwB7ai7x6gE.apk) (Expo lists expiry as 15 December 2026, 1:14 AM IST). The screenshot pass is in [docs/folio-verification.md](docs/folio-verification.md).
 
 | Library | Assistant | Tasks |
 | --- | --- | --- |
 | ![Library](docs/screenshots/folio-library.jpg) | ![Assistant](docs/screenshots/folio-home.jpg) | ![Tasks](docs/screenshots/folio-tasks.jpg) |
 
-[Upload chooser](docs/screenshots/folio-upload.jpg) · [Cited answer](docs/screenshots/folio-answer.jpg) · [Source details](docs/screenshots/folio-source.jpg) · [Task result](docs/screenshots/folio-task.jpg) · [Agent timeline](docs/screenshots/folio-agent.jpg) · [Clock result](docs/screenshots/folio-clock.jpg) · [Empty Library](docs/screenshots/folio-library-empty.jpg) · [Empty Tasks](docs/screenshots/folio-tasks-empty.jpg) · [Connection error](docs/screenshots/folio-offline.jpg)
+1. Upload `samples/hr_policy.txt`. The handbook says full-time employees receive **22 working days** of annual leave.
+2. Ask for the annual leave policy. The reply should cite `hr_policy.txt`.
+3. Ask for the sabbatical policy for astronauts. The intended reply is `I couldn't find this in your documents.`
+4. Ask to create a task to review that policy tomorrow. The trace should show the clock tool before `create_task`.
+5. Ask to file a leave request with two ISO dates and a reason. The reply must say it is **not filed** and must include a pending id and a token. Send those back to file it. An employee role cannot approve it.
 
-See the [Folio verification report](docs/folio-verification.md) for the tested flows and remaining native and provider checks.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Expo[Expo · Library, Assistant, Tasks] --> API[FastAPI]
-    API -->|Upload| Ingest[pypdf or TXT · page-aware chunks]
-    Ingest --> BGE[fastembed · BGE small v1.5]
-    BGE --> Chroma[(Chroma)]
-    API -->|Chat| Graph[LangGraph router]
-    Graph -->|Documents| Chroma
-    Graph -->|Route and answer| LLM[OpenRouter or explicit local mode]
-    Graph -->|Tools| MCP[FastMCP · stdio]
-    API -->|List tasks| MCP
-    MCP --> SQLite[(SQLite)]
-    MCP --> Clock[Timezone-aware system clock]
-```
-
-- **Mobile** — Expo SDK 58, React 19, React Native 0.88, TypeScript 6, Expo Router, and React Native Web. Folio uses bundled Fraunces, DM Sans, and Lora, local SVG illustrations, reduced-motion-aware Reanimated transitions, and native haptics. Native DocumentPicker provides PDF and TXT selection. Upload progress covers transfer only. Indexing is reported as pending until the server returns.
-- **API** — Python 3.11 or 3.12, FastAPI, Pydantic Settings, Uvicorn, and LangGraph. The API opens a real stdio MCP subprocess on demand. Docker Compose also defines a separate streamable HTTP MCP service.
-- **Retrieval** — pypdf and UTF-8 TXT extraction, 800-character chunks with 120-character overlap by default, local BAAI/bge-small-en-v1.5 embeddings, and persistent cosine search in Chroma. The default search returns up to four chunks over a 0.70 similarity cutoff.
-- **Tools** — `create_task`, `get_current_datetime`, and `list_tasks`. Relative task dates use the MCP clock. SQLite preserves tasks across API restarts.
-
-LangGraph asks the LLM for a structured route decision. Document questions go to retrieval, task and live clock requests go to MCP, and greetings get a direct reply. The tool branch discovers tools through the MCP SDK before invoking them. The document branch extracts text, chunks and embeds it into Chroma, retrieves matching passages for the question, and passes them to the LLM for a cited answer.
-
-## Windows setup
-
-Use PowerShell from the repository root. The first install requires Python 3.11 or 3.12 and Node 22. The example uses an installed Python 3.12 on PATH. Preserve existing local environment files.
-
-```powershell
-python3.12 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-& .\.venv\Scripts\python.exe -m pytest
-```
-
-### OpenRouter
-
-Set these values in the root `.env`. Paste your key after `OPENROUTER_API_KEY=` and keep the file local. It is ignored by Git. The key belongs on the backend only.
-
-```dotenv
-LLM_MODE=openrouter
-OPENROUTER_API_KEY=
-OPENROUTER_MODEL=openai/gpt-4o-mini
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-MCP_TRANSPORT=stdio
-```
-
-GPT-4o mini supports structured JSON routing. Override the model using OPENROUTER_MODEL. A healthy /health confirms local configuration. Verify chat to prove provider access. [OpenRouter pricing](https://openrouter.ai/openai/gpt-4o-mini)
-
-For a no-key demo, explicitly run the backend with `$env:LLM_MODE = "heuristic"` in that backend terminal. It uses deterministic routing and excerpts, with real local embeddings, Chroma, MCP, and SQLite. The first embedding call downloads the BGE model if it is not cached.
-
-### Start the backend
-
-```powershell
-Set-Location backend
-& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-The API uses port 8000. In stdio mode, start only Uvicorn. Alternatively, run `docker compose up --build` from the root. Compose uses port 8001 for the separate MCP service.
-
-### Start the app
-
-In a second terminal from the repository root:
-
-```powershell
-Set-Location mobile
-npm install
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Set EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 in mobile/.env for Expo web.
-npx tsc --noEmit
-npx expo install --check
-npx expo start --web --port 8082
-```
-
-| Target | Example `EXPO_PUBLIC_API_URL` |
-| --- | --- |
-| Expo web on the API computer | `http://127.0.0.1:8000` |
-| Standard Android emulator | `http://10.0.2.2:8000` |
-| iOS simulator on the API Mac | `http://127.0.0.1:8000` |
-| Physical device on a trusted test LAN | `http://<computer-lan-ip>:8000` |
-| Preview or production package | The reachable `https://` URL of your backend |
-
-For a LAN test, bind Uvicorn to `0.0.0.0` and check that the firewall allows the private network. Use only sample documents with the unauthenticated demo backend. The mobile URL is baked into the JavaScript bundle, so restart Metro after editing it.
-
-## Linux and macOS setup
-
-From the repository root, using Python 3.11 or 3.12 and Node 22:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r backend/requirements-dev.txt
-test -f .env || cp .env.example .env
-python -m pytest
-cd backend
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-In a second terminal from the repository root:
-
-```bash
-cd mobile
-npm ci
-EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web --port 8082
-```
-
-## Deploy on Render
-
-1. Create a Blueprint in Render and connect the repository. Render reads the root `render.yaml` and installs the Python dependencies.
-2. Set `OPENROUTER_API_KEY` in the service environment and choose an available `OPENROUTER_MODEL` if needed. Set `LLM_MODE=openrouter` to require hosted completions.
-3. Use the HTTPS service URL and check `/health`, then run a chat request to verify the provider.
-
-The Blueprint uses a paid Starter service. FastEmbed warms up during startup. Starter still has 512 MB RAM, so check Render events for memory failures during the demo. Upload only sample documents to this public assessment service. [Render pricing](https://render.com/pricing)
-
-**Cold start.** Without a persistent disk, Render instance restarts and redeploys can reset Chroma and tasks.db. Re-upload samples/hr_policy.txt before the demo.
-
-### Android emulator or APK
-
-- Start the Android emulator in Android Studio and set the emulator URL. Run `npm run android` from `mobile/` with matching Expo Go, or use a development build.
-- For a locally compiled Android development build with an HTTP API, set `$env:ANDROID_ALLOW_CLEARTEXT = "1"` before `npx expo run:android`. The app config plugin sets the generated Android manifest. The default manifest setting disables cleartext. An already installed binary needs rebuilding to pick up manifest changes.
-- For an APK, run `eas login` and `eas init` from `mobile/` to link the project and populate `extra.eas.projectId`. Set the API URL with `eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://YOUR-SERVICE.onrender.com --visibility plaintext`. Run `eas build -p android --profile preview` and follow the Android signing prompts. The production profile outputs an Android App Bundle. Release bundles require HTTPS. Install the preview APK and run the demo before sharing its link.
-
-## Demo scenarios
-
-- Live API: [Folio on Render](https://ai-knowledge-assistant-api-98tb.onrender.com/health)
-- APK: [Download Android preview](https://expo.dev/artifacts/eas/9GLX11gIQgtKBWELWQZIrjemhjHqAP0UzwB7ai7x6gE.apk) · [Expo build details](https://expo.dev/accounts/nikhilraikwar/projects/ai-knowledge-assistant/builds/b5cd6b8f-c466-49f1-9f73-ca3ef707aec4). Expo lists the artifact expiration as December 15, 2026 at 1:14 AM IST.
-
-1. In **Library**, choose **Upload → From Files**, select `samples/hr_policy.txt`, then confirm with **Upload Document**. Folio shows the real chunk count and offers **Ask a Question** after indexing.
-2. In **Assistant**, ask “What is our company's annual leave policy?” The sample says **22 working days**. The **From your documents** badge and a source on page 1 should appear. Open the source to see the returned excerpts.
-3. Ask “What is the sabbatical policy for astronauts?” The intended response is `I couldn't find this in your documents.`
-4. Ask “Create a task to review the annual leave policy tomorrow.” Open **Agent details** to see `get_current_datetime` before `create_task`. The task date should be one day after the date returned in Asia/Kolkata. Open **View Tasks** to confirm the saved record.
-5. Ask “What is the current date and time?” Confirm that the clock result includes date, time and the returned timezone.
-
-The live smoke script uploads the sample TXT and a generated text PDF, checks citations and the no-match answer, and creates a task. Run it against a disposable data directory. Use `--mode openrouter` only with a verified free model and a configured key.
-
-```powershell
-& .\.venv\Scripts\python.exe -B scripts\smoke_test.py --url http://127.0.0.1:8000 --mode heuristic
-```
+`scripts/smoke_test.py` runs the upload, citation, no-match, and task checks against a disposable data directory.
 
 ## API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/health` | Local model, embeddings, vector store, transport, and document status. |
-| POST | `/upload` | Multipart part `file`, one PDF or TXT up to 10 MiB. Returns indexed document metadata. |
-| GET | `/documents` | Document metadata and chunk counts. |
-| POST | `/chat` | JSON `{"message":"..."}` → answer, route, reason, sources, and ordered tool calls. |
-| GET | `/tasks` | Saved tasks, newest first. |
-| GET | `/docs` | Interactive API schema. |
+| GET | `/health` | Provider, embeddings, retrieval mode, reranker, document count |
+| POST | `/upload` | One PDF or TXT, up to 10 MiB |
+| GET | `/documents` | Filename and chunk count |
+| POST | `/chat` | Answer, route, sources, tool calls, and a trace |
+| GET | `/tasks` | Tasks, newest first |
+| GET | `/docs` | OpenAPI |
+
+`/chat` adds `trace.latency_ms`, token totals, and `estimated_cost_usd`. Cost is null until both price settings are set. Heuristic token counts are `tokens_estimated: true` and are not priced.
 
 ## Known limits
 
-- Each turn is independent. Chat history is temporary and the API returns one complete response per turn. The browser routes are `/` for Assistant, `/library` for Library, and `/tasks` for Tasks. The legacy `/chat` route redirects to Assistant.
-- PDF support requires extractable text. There is no OCR, original file preview, document deletion, task editing, or reminder scheduler.
-- Sources are retrieved passages and may include related excerpts. The global cosine threshold was tuned for the sample corpus.
-- The demo has no user authentication or private workspaces. Keep private documents out of public or shared demos. Hosted model calls send retrieved context to the configured provider.
-- Local data persists on disk. The Render blueprint lacks a persistent disk, so it may lose uploads and tasks when the instance is replaced.
-- Native gestures, keyboard behavior, signing, and device connectivity require an emulator or physical device run even when Expo web passes.
+- One turn is one request. History is not sent back.
+- PDFs must have a text layer. There is no OCR, delete, or edit.
+- The public demo is unauthenticated. Keep private files off it. A hosted model receives the retrieved chunks.
+- Native keyboard and signing behavior still need a device even when Expo web is fine.

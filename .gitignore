@@ -27,6 +27,7 @@ data/
 *.sqlite3
 *.db
 fastembed_cache/
+eval/cache/
 
 # Node / Expo
 node_modules/

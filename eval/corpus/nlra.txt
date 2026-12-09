@@ -1,0 +1,54 @@
+National Labor Relations Act of 1935
+
+The National Labor Relations Act of 1935, also known as the Wagner Act, is a foundational statute of United States labor law that guarantees the right of private sector employees to organize into trade unions, engage in collective bargaining, and take collective action such as strikes. Central to the act was a ban on company unions. The act was written by Senator Robert F. Wagner, passed by the 74th United States Congress, and signed into law by President Franklin D. Roosevelt.
+The National Labor Relations Act seeks to correct the "inequality of bargaining power" between employers and employees by promoting collective bargaining between trade unions and employers. The law established the National Labor Relations Board to prosecute violations of labor law and to oversee the process by which employees decide whether to be represented by a labor organization. It also established various rules concerning collective bargaining and defined a series of banned unfair labor practices, including interference with the formation or organization of labor unions by employers. The act does not apply to certain workers, including supervisors, agricultural employees, domestic workers, government employees, and independent contractors.
+The NLRA was strongly opposed by conservatives and members of the Republican Party, but it was upheld in the Supreme Court case of NLRB v. Jones & Laughlin Steel Corp., decided April 12, 1937. The 1947 Taft–Hartley Act amended the NLRA, establishing a series of labor practices for unions and granting states the power to pass right-to-work laws.
+
+== Background ==
+
+The act's origins may be traced to the bloody Colorado Fuel and Iron Strike of 1914. Colorado Fuel was a subsidiary of Standard Oil, and John D. Rockefeller Jr. sought expert advice from the new field of public relations to prolong the settlement of the strike. He also recruited the former Canadian Labour Secretary (and future Prime Minister) MacKenzie King to the Rockefeller Foundation to broker a solution to the prolonged strike. The settlement resulted in the establishment of a Management-Labor conciliation board, which evolved into a company union and template for settling labor disputes. Although a step forward in labor relations, the company union was effectively a public relations ploy that had the opposite impact of thwarting the organization of trade unions in the great organizing drives of the period.
+President Franklin Roosevelt signed the legislation into law on July 5, 1935.
+It also has its roots in a variety of different labor acts previously enacted:
+
+National War Labor Board (1918)
+Norris–La Guardia Act (1932)
+National Industrial Recovery Act (1933)
+National Labor Board
+Emergency Relief Appropriation Act of 1935
+including the Works Progress Administration ("WPA")
+
+== Content ==
+
+Under section 1 (29 U.S.C. § 151) of the Act, the key principles and policy findings on which the Act was based are explained. The Act aims to correct the "inequality of bargaining power between employees who, according to the Act's proponents, do not possess full freedom of association or actual liberty of contract and employers who are organized in the corporate or other forms of ownership association". To achieve this, the central idea is the promotion of collective bargaining between independent trade unions, on behalf of the workforce, and the employer.
+
+encouraging the practice and procedure of collective bargaining and by protecting the exercise by workers of full freedom of association, self-organization, and designation of representatives of their own choosing, for the purpose of negotiating the terms and conditions of their employment or other mutual aid or protection.
+Various definitions are explained in section 2, (29 U.S.C. § 152) including 2(5) defining "labor organization" and 2(9) defining "labor dispute". The Act aims to protect employees as a group, and so is not based on a formal or legal relationship between an employer and employee.
+
+=== Enforcement ===
+
+The National Labor Relations Board (NLRB), which was established in NLRA 1935 sections 3 to 6 (29 U.S.C. § 153–156), is the primary enforcer of the Act. Employees and unions may act themselves in support of their rights, however because of collective action problems and the costs of litigation, the National Labor Relations Board is designed to assist and bear some of the costs. Under section 3, (29 U.S.C. § 153) the NLRB has two basic functions: overseeing the process by which employees decide whether to be represented by a labor organization and prosecuting violations. Those processes are initiated in the regional offices of the NLRB. The General Counsel of the National Labor Relations Board give legal advice. Sections 4 (29 U.S.C. § 154) and 5 (29 U.S.C. § 155) set out provisions on the officers of the Board and their expenses. Section 6 (29 U.S.C. § 156) empowers the Board to issue rules interpreting the labor legislation. This will generally be binding, unless a court deems it to have acted outside its authority.
+Under section 10 (29 U.S.C. § 160) the NLRB is empowered to prevent unfair labor practices, which may ultimately be reviewed by the courts. Under section 11 it can lead investigations, collect evidence, issue subpoenas, and require witnesses to give evidence. Under section 12 (29 U.S.C. § 162) it is an offense for people to unduly interfere with the Board's conduct.
+In practice, the act was often ignored when it suited political powers, most notably by Walt Disney in 1940 who formed a company union in violation of the law in order to prevent the Cartoon Unionists Guild, a Trade Union, from gaining a foothold in Disney Studios.
+
+=== Collectively bargaining ===
+
+Section 7 (29 U.S.C. § 157) sets out the general principle that employees have the right to join a trade union and engage in collective bargaining.
+
+Employees shall have the right to self-organization, to form, join, or assist labor organizations, to bargain collectively through representatives of their own choosing, and to engage in other concerted activities for the purpose of collective bargaining or other mutual aid or protection, and shall also have the right to refrain from any or all of such activities except to the extent that such right may be affected by an agreement requiring membership in a labor organization as a condition of employment as authorized in section 8(a)(3).
+Specific rules in support of collective bargaining are as follows.
+
+There can be only one exclusive bargaining representative for a unit of employees.
+Promotion of the practice and procedure of collective bargaining.
+Employers are compelled to bargain with the representative of its employees.
+Employees are allowed to discuss wages.
+
+=== Unfair labor practices ===
+
+Under section 8 (29 U.S.C. § 158) the law defines a set of prohibited actions by employers, employees, and unions, known as an unfair labor practice. The first five unfair labor practices aimed at employers are in section 8(a). These are,
+
+(a)(1) "to interfere with, restrain, or coerce employees in the exercise of the rights guaranteed in section 7". This includes freedom of association, mutual aid or protection, self-organization, to form, join, or assist labor organizations, to bargain collectively for wages and working conditions through representatives of their own choosing, and to engage in other protected concerted activities with or without a union.
+(a)(2) "to dominate or interfere with the formation or administration of any labor organization or contribute financial or other support to it"
+(a)(3) "by discrimination in regard to hire or tenure of employment or any term or condition of employment to encourage or discourage membership in any labor organization"
+(a)(4) discriminating against employees who file charges or testify.
+(a)(5) refusing to bargain collectively with the representative of the employer's employees.
+In addition, added by the Taft–Hartley Act, there are seven unfair labor practices aimed at unions and employees.
